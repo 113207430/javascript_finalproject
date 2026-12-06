@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "name": "ㄜ",
+    "accuracy": 0.9375,
+    "firstTryRate": 0.875,
+    "corrections": 1,
+    "avgSeconds": 4.8,
+    "trust": 94,
+    "at": "2026-12-06T06:37:30.626Z"
+  },
+  {
+    "name": "陳歆歆",
+    "accuracy": 0.9375,
+    "firstTryRate": 0.9375,
+    "corrections": 0,
+    "avgSeconds": 15.4,
+    "trust": 94,
+    "at": "2026-12-06T06:32:24.290Z"
+  }
+]
