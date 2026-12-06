@@ -1,0 +1,26 @@
+# 專案：唱票管理員（開票所模擬遊戲）
+政大「JavaScript 應用程式設計」期末專題。小組成員必須能讀懂每一行程式碼。
+
+## 技術限制
+- Node.js 22、ES modules（package.json 設 "type": "module"）、Express 5
+- 前端：p5.js（CDN），不使用任何前端框架，不用 TypeScript
+- LLM：langchain + @langchain/openai + zod，統一從 lib/llm.js 匯出 model
+- 設定一律來自 .env：OPENAI_API_KEY、OPENAI_BASE_URL、OPENAI_MODEL
+- 測試：node:test，不要加其他測試套件
+
+## 寫法
+- 用課程教過的寫法：let/const、for-of、陣列方法（push/pop/shift/slice）、
+  template literal、async/await、物件與 class、箭頭函式
+- 函式小而單一；判定邏輯寫成 pure function
+- 每個檔案開頭用一兩行中文註解說明用途；重要函式加中文註解
+- 不要引入未經同意的新套件，需要時先問
+
+## 安全
+- 絕對不要把 API key 寫進程式碼、前端、README、或 commit
+- 前端不得直接呼叫 LLM，一律經過後端 /api/*
+- 選票答案不得送到前端
+
+## 工作方式
+- 每次只做我指定的範圍，不要順手改別的檔案
+- 動手前先簡述計畫；完成後列出：改了哪些檔案、如何驗證、有哪些假設
+- 遇到不確定的規則，先問我，不要猜

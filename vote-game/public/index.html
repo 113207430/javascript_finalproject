@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>唱票管理員</title>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+  <style>
+    :root {
+      --ink: #24180f;
+      --paper: #f6f0e4;
+      --wood: #6e4b2e;
+      --wood-dark: #3e2a1c;
+      --line: #2c241c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--paper);
+      font-family: "PingFang TC", "Noto Sans TC", "Heiti TC", sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(255, 236, 210, 0.18), transparent 42%),
+        var(--wood);
+    }
+
+    header, footer {
+      padding: 12px 16px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      background: var(--wood-dark);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: #e6d3ba;
+      font-size: 13px;
+    }
+
+    .trust {
+      min-width: 220px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .trust-track {
+      height: 12px;
+      background: #1a120c;
+      border: 1px solid #d9c7ae;
+    }
+
+    #trust-fill {
+      height: 100%;
+      width: 70%;
+      background: #2f7d4a;
+    }
+
+    #stage {
+      height: 62vh;
+      min-height: 380px;
+      margin: 0 12px;
+      background: #5c3d26;
+      border: 4px solid #2a1c12;
+    }
+
+    footer {
+      display: grid;
+      gap: 10px;
+    }
+
+    .meta, .actions, .decide {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .meta {
+      color: #f3e6d4;
+      font-size: 14px;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    button {
+      min-height: 44px;
+      border: 2px solid #1b120c;
+      background: #f3e6d0;
+      color: var(--ink);
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    button.picked {
+      background: #f0d48a;
+      outline: 3px solid #f0d48a;
+    }
+
+    #confirm-btn {
+      background: #d9efe2;
+    }
+
+    #correct-btn {
+      background: #f3d7c4;
+    }
+
+    #status {
+      min-height: 1.2em;
+      margin: 0;
+      color: #fff8ee;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(36, 24, 15, 0.62);
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .panel {
+      width: min(640px, 100%);
+      max-height: min(88vh, 820px);
+      overflow: auto;
+      padding: 22px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 4px solid var(--line);
+      box-shadow: 8px 8px 0 var(--line);
+    }
+
+    .panel h2 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+
+    .rules {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .rules ul, #error-list, #start-leaders, #result-leaders {
+      margin: 6px 0 0;
+      padding-left: 1.2em;
+    }
+
+    .note {
+      color: #6d5c4b;
+      font-size: 13px;
+    }
+
+    form, .stack {
+      display: grid;
+      gap: 10px;
+    }
+
+    input {
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 2px solid var(--line);
+      background: #fffdf8;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #d9cbb8;
+      padding: 6px 4px;
+      text-align: left;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 16px;
+      margin: 12px 0;
+    }
+
+    .stats span {
+      display: block;
+      color: #6d5c4b;
+      font-size: 13px;
+    }
+
+    .stats strong {
+      font-size: 22px;
+    }
+
+    #event-choices {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 720px) {
+      header, .rules, .stats { display: block; }
+      .trust { margin-top: 10px; }
+      #stage { height: 68vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>唱票管理員</h1>
+      <p class="sub">虛構里里長選舉 · 開票所 · 候選人皆為虛構</p>
+    </div>
+    <div class="trust">
+      <span>現場信任度</span>
+      <div class="trust-track"><div id="trust-fill"></div></div>
+      <span id="trust-num">70</span>
+    </div>
+  </header>
+
+  <div id="stage"></div>
+
+  <footer>
+    <div class="meta">
+      <span id="progress">尚未開票</span>
+      <span>本張 <strong id="timer">0.0</strong> 秒</span>
+      <span>更正 <strong id="corrections">0</strong> 次</span>
+      <span id="pending">尚未選擇</span>
+    </div>
+    <div class="decide">
+      <button type="button" data-choice="1">1號 小圓</button>
+      <button type="button" data-choice="2">2號 小叉</button>
+      <button type="button" data-choice="3">3號 小角</button>
+      <button type="button" data-choice="invalid">無效票</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="correct-btn">更正</button>
+      <button type="button" id="confirm-btn">確認唱票</button>
+    </div>
+    <p id="status">輸入名字後開始。鍵盤可用 1、2、3、0，Enter 確認，Backspace 更正。</p>
+  </footer>
+
+  <section class="overlay" id="overlay-start">
+    <div class="panel">
+      <h2>上崗</h2>
+      <p>你是開票所唱票員。票匭一次抽出一張，你唱「1號、2號、3號」或「無效票」。右邊黑板用「正」字記下你唱的結果。</p>
+      <div class="rules">
+        <div>
+          <strong>算有效</strong>
+          <ul>
+            <li>只圈一位，圈記清楚</li>
+            <li>圈選章蓋不完全，但看得出是哪一位</li>
+            <li>折疊轉印的淡痕，只落在一位</li>
+          </ul>
+        </div>
+        <div>
+          <strong>算無效</strong>
+          <ul>
+            <li>圈在框線外</li>
+            <li>圈跨在兩欄中間</li>
+            <li>圈兩位以上</li>
+            <li>親簽姓名、私章或指印</li>
+            <li>選票破損，或沒有圈選</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">規則以小組人工核對的版本為準，尚待對照中選會手冊。過程中若有人插話，你的回應只影響現場信任度，不會改掉已經上黑板的票。</p>
+      <form id="start-form">
+        <label for="player-name">唱票員姓名</label>
+        <input id="player-name" maxlength="12" required placeholder="最多 12 字">
+        <button type="submit">開始唱票</button>
+      </form>
+      <h3>排行榜</h3>
+      <ol id="start-leaders"></ol>
+    </div>
+  </section>
+
+  <section class="overlay" id="overlay-event" hidden>
+    <div class="panel">
+      <p class="note">現場狀況 · 不改黑板</p>
+      <h2 id="event-title"></h2>
+      <p id="event-text"></p>
+      <p id="event-reply"></p>
+      <div id="event-choices"></div>
+    </div>
+  </section>
+
+  <section class="overlay" id="overlay-result" hidden>
+    <div class="panel">
+      <h2 id="result-title">結算</h2>
+      <div class="stats">
+        <div><span>唱票良率</span><strong id="accuracy"></strong></div>
+        <div><span>第一次就唱對</span><strong id="first-try"></strong></div>
+        <div><span>更正次數</span><strong id="result-corrections"></strong></div>
+        <div><span>平均秒數</span><strong id="avg-seconds"></strong></div>
+        <div><span>現場信任度</span><strong id="result-trust"></strong></div>
+      </div>
+      <p class="note">良率看最後確認的答案。第一次就唱對只看你第一次點的選項，後來的更正另外計算。</p>
+      <h3>各類錯誤</h3>
+      <ul id="error-list"></ul>
+      <h3>黑板對照</h3>
+      <table>
+        <thead>
+          <tr><th>選項</th><th>你唱的</th><th>實際</th></tr>
+        </thead>
+        <tbody id="compare-body"></tbody>
+      </table>
+      <h3>排行榜</h3>
+      <ol id="result-leaders"></ol>
+      <button type="button" id="again-btn">再唱一局</button>
+    </div>
+  </section>
+
+  <script src="sketch.js"></script>
+</body>
+</html>
