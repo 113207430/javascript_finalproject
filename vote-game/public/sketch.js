@@ -8,18 +8,8 @@ const game = {
   trust: 70,
   index: 0,
   total: 0,
-  selected: null,
-  firstChoice: null,
-  corrections: 0,
   shownAt: 0,
   busy: false,
-};
-
-const CHOICE_LABELS = {
-  1: "1號 小圓",
-  2: "2號 小叉",
-  3: "3號 小角",
-  invalid: "無效票",
 };
 
 function setup() {
@@ -48,13 +38,14 @@ function draw() {
 function layoutAreas() {
   if (width < 760) {
     return {
-      paper: { x: 16, y: 12, w: width - 32, h: height * 0.62 - 12 },
-      board: { x: 16, y: height * 0.64, w: width - 32, h: height * 0.36 - 16 },
+      board: { x: 16, y: 14, w: width - 32, h: height * 0.3 },
+      paper: { x: 16, y: height * 0.3 + 28, w: width - 32, h: height * 0.7 - 42 },
     };
   }
+  const boardW = Math.min(230, width * 0.3);
   return {
-    paper: { x: 16, y: 14, w: width * 0.56 - 16, h: height - 28 },
-    board: { x: width * 0.58, y: 14, w: width * 0.42 - 20, h: height - 28 },
+    board: { x: 16, y: 14, w: boardW, h: height - 28 },
+    paper: { x: boardW + 40, y: 14, w: width - boardW - 56, h: height - 28 },
   };
 }
 
@@ -144,64 +135,77 @@ function drawBoard(area, counts) {
   rect(area.x, area.y, area.w, area.h, 4);
   fill("#f6f1df");
   textAlign(LEFT, TOP);
-  textSize(Math.min(26, area.w / 12));
-  text("黑板", area.x + 16, area.y + 12);
+  textSize(Math.min(26, area.w / 8));
+  text("統計", area.x + 14, area.y + 10);
 
   const rows = [
-    ["1", "1 小圓 ○"],
-    ["2", "2 小叉 ✕"],
-    ["3", "3 小角 △"],
-    ["invalid", "無效票"],
+    ["1", "1 ○"],
+    ["2", "2 ✕"],
+    ["3", "3 △"],
+    ["invalid", "無效"],
   ];
-  const top = area.y + 52;
-  const rowH = (area.h - 68) / rows.length;
-  textSize(Math.min(18, area.w / 16));
+  const top = area.y + 48;
+  const rowH = (area.h - 56) / rows.length;
+  const unit = Math.min(28, (rowH - 36) / 1.1);
   for (let i = 0; i < rows.length; i += 1) {
     const key = rows[i][0];
     const y = top + i * rowH;
+    stroke("#f4f0e2");
+    strokeWeight(1);
+    line(area.x + 10, y - 4, area.x + area.w - 10, y - 4);
+    noStroke();
     fill("#f6f1df");
-    text(rows[i][1], area.x + 16, y);
-    text(String(counts[key] || 0), area.x + area.w - 36, y);
-    drawTallies(area.x + 16, y + 26, counts[key] || 0, Math.min(26, area.w / 14));
+    textSize(Math.min(18, area.w / 10));
+    textAlign(LEFT, TOP);
+    text(rows[i][1], area.x + 14, y);
+    textAlign(RIGHT, TOP);
+    text(String(counts[key] || 0), area.x + area.w - 14, y);
+    textAlign(LEFT, TOP);
+    drawTallies(area.x + 14, y + 28, counts[key] || 0, unit, area.w - 28);
   }
 }
 
-// 五畫成一個「正」，不足五畫就留下還沒寫完的那個字。
-function drawTallies(x, y, count, unit) {
+// 五畫成一個「正」，不足五畫就留下還沒寫完的那個字；一行放不下就換行。
+function drawTallies(x, y, count, unit, maxWidth) {
   const groups = Math.floor(count / 5);
   const rest = count % 5;
-  const step = unit + 10;
-  let cursor = x;
-  for (let i = 0; i < groups; i += 1) {
-    drawZheng(cursor, y, 5, unit);
-    cursor += step;
+  const gap = 10;
+  const step = unit * 0.9 + gap;
+  const perRow = Math.max(1, Math.floor((maxWidth + gap) / step));
+  const total = groups + (rest > 0 ? 1 : 0);
+  for (let i = 0; i < total; i += 1) {
+    const col = i % perRow;
+    const row = Math.floor(i / perRow);
+    const strokes = i < groups ? 5 : rest;
+    drawZheng(x + col * step, y + row * (unit * 1.1 + 8), strokes, unit);
   }
-  if (rest > 0) drawZheng(cursor, y, rest, unit);
 }
 
+// 「正」依筆順：①上面一橫 ②中間一豎 ③中間往右的短橫 ④左邊短豎 ⑤底下一橫。
 function drawZheng(x, y, strokes, unit) {
-  const w = unit;
-  const h = unit * 1.05;
+  const w = unit * 0.9;
+  const h = unit * 1.1;
+  push();
   stroke("#f4f0e2");
-  strokeWeight(2.2);
+  strokeWeight(Math.max(2.5, unit * 0.12));
+  strokeCap(ROUND);
   noFill();
   if (strokes >= 1) line(x, y, x + w, y);
-  if (strokes >= 2) line(x + w * 0.08, y, x + w * 0.08, y + h);
-  if (strokes >= 3) line(x + w * 0.08, y + h * 0.45, x + w * 0.78, y + h * 0.45);
-  if (strokes >= 4) line(x + w * 0.78, y + h * 0.45, x + w * 0.78, y + h);
-  if (strokes >= 5) line(x + w * 0.08, y + h, x + w * 0.78, y + h);
+  if (strokes >= 2) line(x + w * 0.5, y, x + w * 0.5, y + h);
+  if (strokes >= 3) line(x + w * 0.5, y + h * 0.45, x + w, y + h * 0.45);
+  if (strokes >= 4) line(x + w * 0.15, y + h * 0.45, x + w * 0.15, y + h);
+  if (strokes >= 5) line(x, y + h, x + w, y + h);
+  pop();
 }
 
 function bindUI() {
   document.getElementById("start-form").addEventListener("submit", startGame);
-  document.getElementById("correct-btn").addEventListener("click", correctCall);
-  document.getElementById("confirm-btn").addEventListener("click", confirmCall);
   document.getElementById("again-btn").addEventListener("click", () => {
     window.location.reload();
   });
   const choiceButtons = document.querySelectorAll("[data-choice]");
   for (const button of choiceButtons) {
-    button.addEventListener("click", () => choose(button.dataset.choice));
+    button.addEventListener("click", () => callBallot(button.dataset.choice));
   }
   document.addEventListener("keydown", onKey);
   setInterval(updateTimer, 200);
@@ -211,18 +215,10 @@ function bindUI() {
 function onKey(event) {
   if (game.mode !== "play") return;
   if (event.target && event.target.id === "player-name") return;
-  if (event.key === "1") choose("1");
-  if (event.key === "2") choose("2");
-  if (event.key === "3") choose("3");
-  if (event.key === "0") choose("invalid");
-  if (event.key === "Enter") {
-    event.preventDefault();
-    confirmCall();
-  }
-  if (event.key === "Backspace") {
-    event.preventDefault();
-    correctCall();
-  }
+  if (event.key === "1") callBallot("1");
+  if (event.key === "2") callBallot("2");
+  if (event.key === "3") callBallot("3");
+  if (event.key === "0") callBallot("invalid");
 }
 
 function updateTimer() {
@@ -247,35 +243,17 @@ async function startGame(event) {
   acceptBallot(data);
 }
 
-function choose(choice) {
+// 按下選項就直接送出這一張，伺服器回覆後馬上換下一張。
+async function callBallot(choice) {
   if (game.mode !== "play" || game.busy) return;
-  if (game.firstChoice === null) game.firstChoice = choice;
-  if (game.selected !== null && choice !== game.selected) {
-    game.corrections += 1;
-  }
-  game.selected = choice;
-  renderControls();
-}
-
-function correctCall() {
-  if (game.mode !== "play" || game.busy) return;
-  if (game.selected === null) return;
-  game.corrections += 1;
-  game.selected = null;
-  setStatus("已更正，請重選。");
-  renderControls();
-}
-
-async function confirmCall() {
-  if (game.mode !== "play" || game.busy || game.selected === null) return;
   game.busy = true;
   renderControls();
   const ms = Math.round(performance.now() - game.shownAt);
   const data = await postJson(`/api/sessions/${game.id}/calls`, {
     ballotId: game.ballot.id,
-    firstChoice: game.firstChoice || game.selected,
-    finalChoice: game.selected,
-    corrections: game.corrections,
+    firstChoice: choice,
+    finalChoice: choice,
+    corrections: 0,
     ms,
   });
   game.busy = false;
@@ -286,6 +264,7 @@ async function confirmCall() {
   game.counts = data.counts;
   setTrust(data.trust);
   if (data.event) {
+    setProgress(game.index, game.total);
     showEvent(data.event);
     return;
   }
@@ -300,14 +279,11 @@ function acceptBallot(data) {
   game.ballot = data.ballot;
   game.index = data.index;
   game.total = data.total;
-  game.selected = null;
-  game.firstChoice = null;
-  game.corrections = 0;
   game.shownAt = performance.now();
   game.mode = "play";
   if (data.counts) game.counts = data.counts;
   if (data.trust !== undefined) setTrust(data.trust);
-  document.getElementById("progress").textContent = `第 ${data.index} / ${data.total} 張`;
+  setProgress(data.index - 1, data.total);
   setStatus("看清楚再唱。");
   renderControls();
 }
@@ -355,17 +331,18 @@ async function pickEvent(eventId, choiceId) {
 function showResult(result) {
   game.mode = "result";
   game.ballot = null;
+  const wrong = result.total - result.correct;
   document.getElementById("result-title").textContent = `${result.name} 的結算`;
   document.getElementById("accuracy").textContent = percent(result.accuracy);
-  document.getElementById("first-try").textContent = percent(result.firstTryRate);
-  document.getElementById("result-corrections").textContent = String(result.corrections);
+  document.getElementById("accuracy-detail").textContent = `${result.total} 張中唱對 ${result.correct} 張`;
+  document.getElementById("wrong-count").textContent = `${wrong} 張`;
   document.getElementById("avg-seconds").textContent = `${result.avgSeconds.toFixed(1)} 秒`;
   document.getElementById("result-trust").textContent = String(result.trust);
   const errorList = document.getElementById("error-list");
   errorList.replaceChildren();
   if (!result.errors.length) {
     const item = document.createElement("li");
-    item.textContent = "沒有唱錯的類型";
+    item.textContent = "沒有唱錯的類型，全對！";
     errorList.appendChild(item);
   } else {
     for (const error of result.errors) {
@@ -377,11 +354,12 @@ function showResult(result) {
   fillCompare(result.called, result.official);
   renderLeaders(result.leaderboard, "result-leaders");
   document.getElementById("overlay-result").hidden = false;
-  document.getElementById("progress").textContent = "本局結束";
+  setProgress(result.total, result.total);
   setStatus("結算完成。");
   renderControls();
 }
 
+// 黑板對照：你唱的和實際不同的那一列標紅，並顯示差幾張。
 function fillCompare(called, official) {
   const body = document.getElementById("compare-body");
   body.replaceChildren();
@@ -392,8 +370,13 @@ function fillCompare(called, official) {
     ["invalid", "無效票"],
   ];
   for (const row of rows) {
+    const mine = called[row[0]] || 0;
+    const real = official[row[0]] || 0;
+    const gap = mine - real;
+    const gapText = gap === 0 ? "✓" : gap > 0 ? `多 ${gap}` : `少 ${-gap}`;
     const tr = document.createElement("tr");
-    for (const value of [row[1], called[row[0]] || 0, official[row[0]] || 0]) {
+    tr.classList.toggle("diff", gap !== 0);
+    for (const value of [row[1], mine, real, gapText]) {
       const td = document.createElement("td");
       td.textContent = String(value);
       tr.appendChild(td);
@@ -407,13 +390,14 @@ function renderControls() {
   const buttons = document.querySelectorAll("[data-choice]");
   for (const button of buttons) {
     button.disabled = !playing;
-    button.classList.toggle("picked", button.dataset.choice === game.selected);
   }
-  document.getElementById("correct-btn").disabled = !playing || game.selected === null;
-  document.getElementById("confirm-btn").disabled = !playing || game.selected === null;
-  document.getElementById("corrections").textContent = String(game.corrections);
-  const label = CHOICE_LABELS[game.selected];
-  document.getElementById("pending").textContent = label ? `準備唱：${label}` : "尚未選擇";
+}
+
+// 上方進度條：done 是已經唱完的張數。
+function setProgress(done, total) {
+  const percentDone = total === 0 ? 0 : (done / total) * 100;
+  document.getElementById("progress-fill").style.width = `${percentDone}%`;
+  document.getElementById("progress-num").textContent = `${done} / ${total}`;
 }
 
 function setTrust(value) {
@@ -483,7 +467,11 @@ function renderLeaders(list, elementId) {
   for (const row of list) {
     const item = document.createElement("li");
     const seconds = Number(row.avgSeconds || 0).toFixed(1);
-    item.textContent = `${row.name}　良率 ${percent(row.accuracy)}　信任 ${row.trust}　平均 ${seconds} 秒`;
+    const who = document.createElement("strong");
+    who.textContent = row.name;
+    const detail = document.createElement("span");
+    detail.textContent = `良率 ${percent(row.accuracy)} · 信任 ${row.trust} · 平均 ${seconds} 秒`;
+    item.append(who, detail);
     ol.appendChild(item);
   }
 }

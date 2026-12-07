@@ -1,5 +1,14 @@
 [
   {
+    "name": "s",
+    "accuracy": 0.9375,
+    "firstTryRate": 0.9375,
+    "corrections": 0,
+    "avgSeconds": 2,
+    "trust": 94,
+    "at": "2026-12-07T06:49:54.423Z"
+  },
+  {
     "name": "ㄜ",
     "accuracy": 0.9375,
     "firstTryRate": 0.875,
@@ -16,5 +25,14 @@
     "avgSeconds": 15.4,
     "trust": 94,
     "at": "2026-12-06T06:32:24.290Z"
+  },
+  {
+    "name": "陳歆歆",
+    "accuracy": 0.875,
+    "firstTryRate": 0.875,
+    "corrections": 0,
+    "avgSeconds": 3.3,
+    "trust": 94,
+    "at": "2026-12-07T05:20:46.023Z"
   }
 ]

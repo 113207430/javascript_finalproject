@@ -26,7 +26,7 @@
         var(--wood);
     }
 
-    header, footer {
+    header {
       padding: 12px 16px;
     }
 
@@ -72,29 +72,53 @@
       background: #2f7d4a;
     }
 
+    .progress-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 16px;
+      background: #2a1c12;
+      font-size: 16px;
+    }
+
+    .progress-track {
+      height: 16px;
+      background: #1a120c;
+      border: 2px solid #d9c7ae;
+    }
+
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #f0d48a;
+      transition: width 0.25s;
+    }
+
+    .table {
+      display: grid;
+      grid-template-columns: 1fr 200px;
+      gap: 12px;
+      margin: 12px;
+    }
+
     #stage {
-      height: 62vh;
-      min-height: 380px;
-      margin: 0 12px;
+      height: 64vh;
+      min-height: 420px;
       background: #5c3d26;
       border: 4px solid #2a1c12;
     }
 
-    footer {
+    .decide {
       display: grid;
+      grid-template-rows: auto repeat(4, 1fr);
       gap: 10px;
     }
 
-    .meta, .actions, .decide {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .meta {
-      color: #f3e6d4;
-      font-size: 14px;
+    .decide-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
     }
 
     button, input {
@@ -107,7 +131,12 @@
       background: #f3e6d0;
       color: var(--ink);
       padding: 8px 12px;
+      font-size: 20px;
       cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background: #f0d48a;
     }
 
     button:disabled {
@@ -115,21 +144,17 @@
       opacity: 0.45;
     }
 
-    button.picked {
-      background: #f0d48a;
-      outline: 3px solid #f0d48a;
-    }
-
-    #confirm-btn {
-      background: #d9efe2;
-    }
-
-    #correct-btn {
-      background: #f3d7c4;
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      align-items: center;
+      padding: 0 16px 16px;
+      font-size: 14px;
+      color: #f3e6d4;
     }
 
     #status {
-      min-height: 1.2em;
       margin: 0;
       color: #fff8ee;
     }
@@ -202,21 +227,82 @@
       text-align: left;
     }
 
-    .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px 16px;
-      margin: 12px 0;
+    .panel.result {
+      width: min(720px, 100%);
     }
 
-    .stats span {
+    .panel.result h3 {
+      margin: 22px 0 6px;
+      padding-bottom: 4px;
+      border-bottom: 2px solid var(--line);
+      font-size: 18px;
+    }
+
+    .hero {
+      display: grid;
+      justify-items: center;
+      padding: 14px;
+      background: #fffdf8;
+      border: 3px solid var(--line);
+    }
+
+    .hero span {
+      color: #6d5c4b;
+      font-size: 14px;
+    }
+
+    .hero strong {
+      font-size: 56px;
+      line-height: 1.1;
+    }
+
+    .stats3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .stats3 div {
+      padding: 8px;
+      text-align: center;
+      background: #ece3d1;
+    }
+
+    .stats3 span {
       display: block;
       color: #6d5c4b;
       font-size: 13px;
     }
 
-    .stats strong {
-      font-size: 22px;
+    .stats3 strong {
+      font-size: 24px;
+    }
+
+    tr.diff td {
+      background: #f6d9d3;
+      font-weight: 700;
+    }
+
+    #result-leaders li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 0;
+      border-bottom: 1px dashed #d9cbb8;
+    }
+
+    .result-actions {
+      position: sticky;
+      bottom: -22px;
+      margin: 16px -22px -22px;
+      padding: 12px 22px;
+      background: var(--paper);
+      border-top: 2px solid var(--line);
+    }
+
+    .result-actions button {
+      width: 100%;
     }
 
     #event-choices {
@@ -226,9 +312,13 @@
     }
 
     @media (max-width: 720px) {
-      header, .rules, .stats { display: block; }
+      header, .rules { display: block; }
       .trust { margin-top: 10px; }
-      #stage { height: 68vh; }
+      .table { grid-template-columns: 1fr; }
+      #stage { height: 62vh; }
+      .decide { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .decide-title { grid-column: 1 / -1; }
+      .stats3 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -245,26 +335,26 @@
     </div>
   </header>
 
-  <div id="stage"></div>
+  <section class="progress-row">
+    <strong>開票進度</strong>
+    <div class="progress-track"><div id="progress-fill"></div></div>
+    <span id="progress-num">0 / 0</span>
+  </section>
 
-  <footer>
-    <div class="meta">
-      <span id="progress">尚未開票</span>
-      <span>本張 <strong id="timer">0.0</strong> 秒</span>
-      <span>更正 <strong id="corrections">0</strong> 次</span>
-      <span id="pending">尚未選擇</span>
-    </div>
-    <div class="decide">
+  <main class="table">
+    <div id="stage"></div>
+    <aside class="decide">
+      <p class="decide-title">這張選票是投給…</p>
       <button type="button" data-choice="1">1號 小圓</button>
       <button type="button" data-choice="2">2號 小叉</button>
       <button type="button" data-choice="3">3號 小角</button>
       <button type="button" data-choice="invalid">無效票</button>
-    </div>
-    <div class="actions">
-      <button type="button" id="correct-btn">更正</button>
-      <button type="button" id="confirm-btn">確認唱票</button>
-    </div>
-    <p id="status">輸入名字後開始。鍵盤可用 1、2、3、0，Enter 確認，Backspace 更正。</p>
+    </aside>
+  </main>
+
+  <footer>
+    <span>本張 <strong id="timer">0.0</strong> 秒</span>
+    <p id="status">輸入名字後開始。鍵盤可用 1、2、3、0，按下就直接唱下一張。</p>
   </footer>
 
   <section class="overlay" id="overlay-start">
@@ -313,28 +403,32 @@
   </section>
 
   <section class="overlay" id="overlay-result" hidden>
-    <div class="panel">
+    <div class="panel result">
       <h2 id="result-title">結算</h2>
-      <div class="stats">
-        <div><span>唱票良率</span><strong id="accuracy"></strong></div>
-        <div><span>第一次就唱對</span><strong id="first-try"></strong></div>
-        <div><span>更正次數</span><strong id="result-corrections"></strong></div>
-        <div><span>平均秒數</span><strong id="avg-seconds"></strong></div>
+      <div class="hero">
+        <span>唱票良率</span>
+        <strong id="accuracy"></strong>
+        <span id="accuracy-detail"></span>
+      </div>
+      <div class="stats3">
+        <div><span>唱錯張數</span><strong id="wrong-count"></strong></div>
+        <div><span>平均每張</span><strong id="avg-seconds"></strong></div>
         <div><span>現場信任度</span><strong id="result-trust"></strong></div>
       </div>
-      <p class="note">良率看最後確認的答案。第一次就唱對只看你第一次點的選項，後來的更正另外計算。</p>
-      <h3>各類錯誤</h3>
+      <h3>唱錯的類型</h3>
       <ul id="error-list"></ul>
       <h3>黑板對照</h3>
       <table>
         <thead>
-          <tr><th>選項</th><th>你唱的</th><th>實際</th></tr>
+          <tr><th>選項</th><th>你唱的</th><th>實際</th><th>差異</th></tr>
         </thead>
         <tbody id="compare-body"></tbody>
       </table>
       <h3>排行榜</h3>
       <ol id="result-leaders"></ol>
-      <button type="button" id="again-btn">再唱一局</button>
+      <div class="result-actions">
+        <button type="button" id="again-btn">再唱一局</button>
+      </div>
     </div>
   </section>
 

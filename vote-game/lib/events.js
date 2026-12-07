@@ -1,5 +1,7 @@
 // 開票過程的突發事件。選項造成的信任度變化是固定的，不交給模型決定。
 
+import { shuffle } from "./ballots.js";
+
 export const START_TRUST = 70;
 
 export const EVENTS = [
@@ -94,8 +96,9 @@ export function eventAtCount(callCount) {
 }
 
 export function eventView(event, text) {
+  // 每次出事件都重新洗牌，正確應對就不會永遠排在第一個。
   const choices = [];
-  for (const choice of event.choices) {
+  for (const choice of shuffle(event.choices)) {
     choices.push({ id: choice.id, label: choice.label });
   }
   return {
