@@ -9,6 +9,15 @@
     "at": "2026-12-07T07:11:44.085Z"
   },
   {
+    "name": "7",
+    "accuracy": 0.9375,
+    "firstTryRate": 0.9375,
+    "corrections": 0,
+    "avgSeconds": 1.5,
+    "trust": 94,
+    "at": "2026-12-11T03:24:42.908Z"
+  },
+  {
     "name": "s",
     "accuracy": 0.9375,
     "firstTryRate": 0.9375,
