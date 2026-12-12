@@ -176,7 +176,7 @@ function ghostCircle(x, y, alpha) {
     w: 24,
     h: 24,
     stroke: "#c4372f86",
-    weight: 2,
+    weight: 4,
     alpha,
   };
 }
