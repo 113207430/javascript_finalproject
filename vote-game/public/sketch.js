@@ -101,7 +101,9 @@ function drawOp(op, map) {
   else noFill();
 
   if (op.op === "rect") {
+    if (op.dash) drawingContext.setLineDash(op.dash.map((value) => value * map.scale));
     rect(x, y, op.w * map.scale, op.h * map.scale);
+    if (op.dash) drawingContext.setLineDash([]);
   } else if (op.op === "ellipse") {
     ellipse(x, y, op.w * map.scale, op.h * map.scale);
   } else if (op.op === "line") {
@@ -139,9 +141,9 @@ function drawBoard(area, counts) {
   text("統計", area.x + 14, area.y + 10);
 
   const rows = [
-    ["1", "1 ○"],
-    ["2", "2 ✕"],
-    ["3", "3 △"],
+    ["1", "1號 沈小圓"],
+    ["2", "2號 蔣小叉"],
+    ["3", "3號 唐小角"],
     ["invalid", "無效"],
   ];
   const top = area.y + 48;
@@ -364,9 +366,9 @@ function fillCompare(called, official) {
   const body = document.getElementById("compare-body");
   body.replaceChildren();
   const rows = [
-    ["1", "1號 小圓"],
-    ["2", "2號 小叉"],
-    ["3", "3號 小角"],
+    ["1", "1號 沈小圓"],
+    ["2", "2號 蔣小叉"],
+    ["3", "3號 唐小角"],
     ["invalid", "無效票"],
   ];
   for (const row of rows) {

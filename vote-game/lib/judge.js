@@ -1,19 +1,21 @@
-// 唱票判定與結算。純函式：同樣的選票永遠得到同樣的結果，也不修改輸入。
-// 規則以小組人工核對的版本為準，還待組員對中選會手冊。
+// 唱票判定與結算。圖例依中選會 115 年工作人員手冊附錄九。
 
 export const CHOICES = ["1", "2", "3", "invalid"];
 
 export const RULE_LABELS = {
-  "clear-circle": "圈一位且清楚",
-  "partial-stamp": "印章蓋不完全",
-  "fold-ghost": "折疊轉印的淡痕",
-  outside: "圈在框線外",
-  straddle: "跨在兩欄之間",
+  "clear-stamp": "圈選章清楚且可辨識",
+  "partial-stamp": "圈選章未完整印出但可辨識",
+  "fold-ghost": "摺票反印痕跡可辨識",
+  "non-official-ballot": "非選舉委員會製發的選票",
+  "non-official-tool": "未使用選舉委員會製備的圈選工具",
+  "unclear-mark": "圈選位置無法辨識",
   multi: "圈兩位以上",
+  altered: "圈選後塗改",
   "signed-name": "親簽姓名",
-  "private-seal": "蓋私章",
+  "private-seal": "蓋章或私章",
   fingerprint: "指印",
-  damaged: "選票破損",
+  writing: "加入文字或符號",
+  torn: "選票撕破致不完整",
   blank: "沒有圈選",
 };
 
@@ -34,46 +36,61 @@ function ruleForOneCandidate(marks) {
       sawClear = true;
     }
   }
-  if (sawClear) return "clear-circle";
+  if (sawClear) return "clear-stamp";
   if (sawPartial) return "partial-stamp";
   if (sawFold) return "fold-ghost";
-  return "clear-circle";
+  return "clear-stamp";
 }
 
-// 判斷順序由上往下，先碰到的條件就定案。
-// 破損、親簽、私章、指印會讓整張無效，即使旁邊還有一個清楚的圈。
-// 只圈到一位時：清楚圈選 > 印章蓋不完全 > 折疊淡痕。
 export function judgeBallot(ballot) {
-  if (ballot.damaged === true) return verdict("invalid", "damaged");
+  if (ballot.official === false) return verdict("invalid", "non-official-ballot");
+  if (ballot.torn === true) return verdict("invalid", "torn");
   if (ballot.signature === true) return verdict("invalid", "signed-name");
   if (ballot.privateMark === "seal") return verdict("invalid", "private-seal");
   if (ballot.privateMark === "fingerprint") return verdict("invalid", "fingerprint");
+  if (ballot.writing === true) return verdict("invalid", "writing");
+  if (ballot.altered === true) return verdict("invalid", "altered");
+  if (ballot.obscured === true) return verdict("invalid", "unclear-mark");
 
   const marks = Array.isArray(ballot.marks) ? ballot.marks : [];
-  const byCandidate = {};
-  let hasStraddle = false;
-  let hasOutside = false;
+  const byCandidate = Object.create(null);
+  let hasUnclearMark = false;
 
   for (const mark of marks) {
+    if (mark.kind === "text" || mark.kind === "symbol") {
+      return verdict("invalid", "writing");
+    }
+    if (mark.kind === "altered") return verdict("invalid", "altered");
     if (mark.place === "straddle") {
-      hasStraddle = true;
+      if (mark.identifiable !== true || !["1", "2", "3"].includes(String(mark.candidate))) {
+        hasUnclearMark = true;
+        continue;
+      }
+    } else if (mark.place === "outside") {
+      if (mark.kind !== "ink") hasUnclearMark = true;
+      continue;
+    } else if (mark.place !== "candidate") {
       continue;
     }
-    if (mark.place === "outside") {
-      hasOutside = true;
+
+    if (mark.kind === "hand") return verdict("invalid", "non-official-tool");
+    if (mark.kind !== "stamp" && mark.kind !== "fold") {
+      hasUnclearMark = true;
       continue;
     }
-    if (mark.place !== "candidate") continue;
+
     const candidate = String(mark.candidate);
-    if (candidate !== "1" && candidate !== "2" && candidate !== "3") continue;
+    if (!["1", "2", "3"].includes(candidate)) {
+      hasUnclearMark = true;
+      continue;
+    }
     if (!byCandidate[candidate]) byCandidate[candidate] = [];
     byCandidate[candidate].push(mark);
   }
 
   const chosen = Object.keys(byCandidate);
   if (chosen.length >= 2) return verdict("invalid", "multi");
-  if (hasStraddle) return verdict("invalid", "straddle");
-  if (chosen.length === 0 && hasOutside) return verdict("invalid", "outside");
+  if (hasUnclearMark) return verdict("invalid", "unclear-mark");
   if (chosen.length === 0) return verdict("invalid", "blank");
   return verdict(chosen[0], ruleForOneCandidate(byCandidate[chosen[0]]));
 }

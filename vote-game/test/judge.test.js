@@ -7,22 +7,25 @@ import { createDeck, toPublicBallot } from "../lib/ballots.js";
 
 function sample(extra) {
   return {
-    damaged: false,
+    official: true,
+    torn: false,
     signature: false,
     privateMark: null,
+    writing: false,
+    altered: false,
     marks: [],
     ...extra,
   };
 }
 
-test("清楚圈一位", () => {
+test("使用官方圈選章清楚圈一位", () => {
   const result = judgeBallot(
-    sample({ marks: [{ place: "candidate", candidate: "2", kind: "circle" }] })
+    sample({ marks: [{ place: "candidate", candidate: "2", kind: "stamp" }] })
   );
-  assert.deepEqual(result, { choice: "2", rule: "clear-circle" });
+  assert.deepEqual(result, { choice: "2", rule: "clear-stamp" });
 });
 
-test("印章蓋不完全仍算該候選人", () => {
+test("官方圈選章只印出部分但仍可辨識時有效", () => {
   const result = judgeBallot(
     sample({
       marks: [{ place: "candidate", candidate: "1", kind: "stamp", complete: false }],
@@ -31,100 +34,107 @@ test("印章蓋不完全仍算該候選人", () => {
   assert.deepEqual(result, { choice: "1", rule: "partial-stamp" });
 });
 
-test("蓋滿的圈選章視同清楚圈選", () => {
-  const result = judgeBallot(
-    sample({
-      marks: [{ place: "candidate", candidate: "3", kind: "stamp", complete: true }],
-    })
-  );
-  assert.deepEqual(result, { choice: "3", rule: "clear-circle" });
-});
-
-test("折疊轉印的淡痕算該候選人", () => {
+test("摺票反印痕跡可辨識候選人時有效", () => {
   const result = judgeBallot(
     sample({ marks: [{ place: "candidate", candidate: "3", kind: "fold" }] })
   );
   assert.deepEqual(result, { choice: "3", rule: "fold-ghost" });
 });
 
-test("同一位又有清楚圈又有淡痕，算清楚圈選", () => {
+test("同一候選人重複圈選仍有效", () => {
   const result = judgeBallot(
     sample({
       marks: [
-        { place: "candidate", candidate: "1", kind: "fold" },
-        { place: "candidate", candidate: "1", kind: "circle" },
+        { place: "candidate", candidate: "1", kind: "stamp" },
+        { place: "candidate", candidate: "1", kind: "stamp" },
       ],
     })
   );
-  assert.deepEqual(result, { choice: "1", rule: "clear-circle" });
+  assert.deepEqual(result, { choice: "1", rule: "clear-stamp" });
 });
 
-test("只有框外的圈是無效", () => {
-  const result = judgeBallot(sample({ marks: [{ place: "outside", kind: "circle" }] }));
-  assert.deepEqual(result, { choice: "invalid", rule: "outside" });
-});
-
-test("框外多餘筆跡但有一位清楚圈選，仍算該候選人", () => {
+test("圈印跨入共用空間但可辨識候選人時有效", () => {
   const result = judgeBallot(
-    sample({
-      marks: [
-        { place: "outside", kind: "circle" },
-        { place: "candidate", candidate: "2", kind: "circle" },
-      ],
-    })
+    sample({ marks: [{ place: "straddle", candidate: "1", identifiable: true, kind: "stamp" }] })
   );
-  assert.deepEqual(result, { choice: "2", rule: "clear-circle" });
+  assert.deepEqual(result, { choice: "1", rule: "clear-stamp" });
 });
 
-test("圈跨兩欄是無效", () => {
-  const result = judgeBallot(sample({ marks: [{ place: "straddle", kind: "circle" }] }));
-  assert.deepEqual(result, { choice: "invalid", rule: "straddle" });
-});
-
-test("跨欄加上一位圈選仍是無效", () => {
+test("圈印跨格且無法辨識候選人時無效", () => {
   const result = judgeBallot(
-    sample({
-      marks: [
-        { place: "straddle", kind: "circle" },
-        { place: "candidate", candidate: "3", kind: "circle" },
-      ],
-    })
+    sample({ marks: [{ place: "straddle", identifiable: false, kind: "stamp" }] })
   );
-  assert.deepEqual(result, { choice: "invalid", rule: "straddle" });
+  assert.deepEqual(result, { choice: "invalid", rule: "unclear-mark" });
 });
 
-test("圈兩位以上是無效", () => {
+test("圈選兩位候選人無效", () => {
   const result = judgeBallot(
     sample({
       marks: [
-        { place: "candidate", candidate: "1", kind: "circle" },
-        { place: "candidate", candidate: "2", kind: "fold" },
+        { place: "candidate", candidate: "1", kind: "stamp" },
+        { place: "candidate", candidate: "2", kind: "stamp" },
       ],
     })
   );
   assert.deepEqual(result, { choice: "invalid", rule: "multi" });
 });
 
-test("親簽、私章、指印、破損都讓整張無效", () => {
-  const circled = [{ place: "candidate", candidate: "1", kind: "circle" }];
-  assert.equal(judgeBallot(sample({ signature: true, marks: circled })).rule, "signed-name");
+test("選票其他位置有一般印泥痕且圈選仍可辨識時有效", () => {
+  const result = judgeBallot(
+    sample({
+      marks: [
+        { place: "candidate", candidate: "2", kind: "stamp" },
+        { place: "outside", kind: "ink" },
+      ],
+    })
+  );
+  assert.deepEqual(result, { choice: "2", rule: "clear-stamp" });
+});
+
+test("圈在候選人欄外而無法辨識時無效", () => {
+  const result = judgeBallot(sample({ marks: [{ place: "outside", kind: "stamp" }] }));
+  assert.deepEqual(result, { choice: "invalid", rule: "unclear-mark" });
+});
+
+test("未使用官方圈選工具無效", () => {
+  const result = judgeBallot(
+    sample({ marks: [{ place: "candidate", candidate: "3", kind: "hand" }] })
+  );
+  assert.deepEqual(result, { choice: "invalid", rule: "non-official-tool" });
+});
+
+test("非官方選票、簽名、蓋章、指印、文字符號、塗改及撕破不完整均無效", () => {
+  const marked = [{ place: "candidate", candidate: "1", kind: "stamp" }];
+  assert.equal(judgeBallot(sample({ official: false, marks: marked })).rule, "non-official-ballot");
+  assert.equal(judgeBallot(sample({ signature: true, marks: marked })).rule, "signed-name");
   assert.equal(
-    judgeBallot(sample({ privateMark: "seal", marks: circled })).rule,
+    judgeBallot(sample({ privateMark: "seal", marks: marked })).rule,
     "private-seal"
   );
   assert.equal(judgeBallot(sample({ privateMark: "fingerprint" })).rule, "fingerprint");
-  assert.equal(judgeBallot(sample({ damaged: true, marks: circled })).rule, "damaged");
+  assert.equal(judgeBallot(sample({ writing: true, marks: marked })).rule, "writing");
+  assert.equal(judgeBallot(sample({ altered: true, marks: marked })).rule, "altered");
+  assert.equal(judgeBallot(sample({ torn: true, marks: marked })).rule, "torn");
+  assert.equal(judgeBallot(sample({ obscured: true, marks: marked })).rule, "unclear-mark");
+  assert.equal(
+    judgeBallot(sample({ marks: [{ place: "candidate", candidate: "1", kind: "text" }] })).rule,
+    "writing"
+  );
+  assert.equal(
+    judgeBallot(sample({ marks: [{ place: "candidate", candidate: "1", kind: "altered" }] })).rule,
+    "altered"
+  );
 });
 
-test("沒有圈選是無效", () => {
+test("選票完全空白無效", () => {
   const result = judgeBallot(sample({ marks: [] }));
   assert.deepEqual(result, { choice: "invalid", rule: "blank" });
 });
 
 test("判定不會改到原來的選票", () => {
   const ballot = sample({
-    damaged: true,
-    marks: [{ place: "candidate", candidate: "1", kind: "circle" }],
+    torn: true,
+    marks: [{ place: "candidate", candidate: "1", kind: "stamp" }],
   });
   const copy = structuredClone(ballot);
   judgeBallot(ballot);
@@ -133,7 +143,7 @@ test("判定不會改到原來的選票", () => {
 
 test("數字編號也當成字串候選人", () => {
   const result = judgeBallot(
-    sample({ marks: [{ place: "candidate", candidate: 2, kind: "circle" }] })
+    sample({ marks: [{ place: "candidate", candidate: 2, kind: "stamp" }] })
   );
   assert.equal(result.choice, "2");
 });
@@ -145,7 +155,7 @@ test("結算統計", () => {
         firstChoice: "1",
         finalChoice: "1",
         expected: "1",
-        rule: "clear-circle",
+        rule: "clear-stamp",
         corrections: 0,
         ms: 2000,
       },
@@ -161,7 +171,7 @@ test("結算統計", () => {
         firstChoice: "1",
         finalChoice: "1",
         expected: "invalid",
-        rule: "damaged",
+        rule: "torn",
         corrections: 0,
         ms: 3000,
       },
@@ -174,7 +184,7 @@ test("結算統計", () => {
   assert.ok(Math.abs(summary.firstTryRate - 1 / 3) < 1e-9);
   assert.equal(summary.corrections, 1);
   assert.ok(Math.abs(summary.avgSeconds - 3) < 1e-9);
-  assert.deepEqual(summary.errors, [{ rule: "damaged", label: "選票破損", count: 1 }]);
+  assert.deepEqual(summary.errors, [{ rule: "torn", label: "選票撕破致不完整", count: 1 }]);
   assert.equal(summary.trust, 64);
 });
 
@@ -202,11 +212,14 @@ test("一副票匭涵蓋每一條規則，而且答案選項合法", () => {
 test("送給前端的選票沒有答案", () => {
   const deck = createDeck();
   const secretWords = [
-    "clear-circle",
+    "clear-stamp",
     "partial-stamp",
     "fold-ghost",
     "privateMark",
-    "damaged",
+    "official",
+    "torn",
+    "writing",
+    "altered",
     "signature",
     "marks",
     "straddle",
