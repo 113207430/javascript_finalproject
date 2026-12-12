@@ -121,6 +121,12 @@ function drawOp(op, map) {
       vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
     }
     endShape(CLOSE);
+  } else if (op.op === "polyline") {
+    beginShape();
+    for (const point of op.points) {
+      vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
+    }
+    endShape();
   } else if (op.op === "text") {
     noStroke();
     textAlign(op.align === "center" ? CENTER : LEFT, CENTER);

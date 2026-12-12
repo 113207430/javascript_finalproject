@@ -5,9 +5,12 @@ const PAPER_H = 500;
 
 const BOXES = [
   { id: "1", x: 126, name: "沈小圓", party: "無黨籍" },
-  { id: "2", x: 210, name: "蔣小叉", party: "無黨籍" },
-  { id: "3", x: 294, name: "唐小角", party: "無黨籍" },
+  { id: "2", x: 238, name: "蔣小叉", party: "無黨籍" },
+  { id: "3", x: 350, name: "唐小角", party: "無黨籍" },
 ];
+
+const CANDIDATE_CARD = { y: 82, w: 106, h: 356 };
+const FIELD_DIVIDERS = [142, 192, 322, 372];
 
 // 票樣與判例依中選會 115 年工作人員手冊附錄九製作。
 const DECK = [
@@ -72,22 +75,51 @@ function baseForm(serial) {
   const ops = [
     { op: "rect", x: 10, y: 10, w: 400, h: 480, stroke: "#2a241c", weight: 1.4 },
     { op: "text", x: 210, y: 38, text: "新北市虛構里里長選舉選舉票", size: 16, fill: "#2a241c", align: "center" },
-    { op: "rect", x: 68, y: 82, w: 284, h: 356, stroke: "#2a241c", weight: 1.2 },
-    { op: "line", x1: 68, y1: 142, x2: 352, y2: 142, stroke: "#2a241c", weight: 1 },
-    { op: "line", x1: 68, y1: 192, x2: 352, y2: 192, stroke: "#2a241c", weight: 1 },
-    { op: "line", x1: 68, y1: 322, x2: 352, y2: 322, stroke: "#2a241c", weight: 1 },
-    { op: "line", x1: 68, y1: 372, x2: 352, y2: 372, stroke: "#2a241c", weight: 1 },
-    { op: "line", x1: 152, y1: 82, x2: 152, y2: 438, stroke: "#2a241c", weight: 1 },
-    { op: "line", x1: 236, y1: 82, x2: 236, y2: 438, stroke: "#2a241c", weight: 1 },
   ];
+  const rows = [
+    { label: "圈選欄", y: 112, size: 9 },
+    { label: "號次欄", y: 167, size: 9 },
+    { label: "相片欄", y: 257, size: 9 },
+    { label: "姓名欄", y: 347, size: 9 },
+    { label: "推薦政黨", y: 405, size: 8 },
+  ];
+
   ops.push(
-    { op: "text", x: 38, y: 112, text: "圈選欄", size: 9, fill: "#2a241c", align: "center" },
-    { op: "text", x: 38, y: 167, text: "號次欄", size: 9, fill: "#2a241c", align: "center" },
-    { op: "text", x: 38, y: 257, text: "相片欄", size: 9, fill: "#2a241c", align: "center" },
-    { op: "text", x: 38, y: 347, text: "姓名欄", size: 9, fill: "#2a241c", align: "center" },
-    { op: "text", x: 38, y: 405, text: "推薦政黨", size: 8, fill: "#2a241c", align: "center" }
+    ...rows.flatMap(({ label, y, size }) =>
+      Array.from(label).map((character, index, characters) => ({
+        op: "text",
+        x: 38,
+        y: y + (index - (characters.length - 1) / 2) * 10,
+        text: character,
+        size,
+        fill: "#2a241c",
+        align: "center",
+      }))
+    )
   );
+
   for (const box of BOXES) {
+    const left = box.x - CANDIDATE_CARD.w / 2;
+    ops.push({
+      op: "rect",
+      x: left,
+      y: CANDIDATE_CARD.y,
+      w: CANDIDATE_CARD.w,
+      h: CANDIDATE_CARD.h,
+      stroke: "#2a241c",
+      weight: 1.2,
+    });
+    for (const y of FIELD_DIVIDERS) {
+      ops.push({
+        op: "line",
+        x1: left,
+        y1: y,
+        x2: left + CANDIDATE_CARD.w,
+        y2: y,
+        stroke: "#2a241c",
+        weight: 1,
+      });
+    }
     ops.push(
       { op: "text", x: box.x, y: 167, text: box.id, size: 18, fill: "#2a241c", align: "center" },
       { op: "ellipse", x: box.x, y: 248, w: 38, h: 46, fill: "#ddd9cf", stroke: "#77736d", weight: 0.8 },
@@ -160,10 +192,10 @@ function marksToOps(marks) {
   const ops = [];
   for (const mark of marks) {
     if (mark.kind === "fold") {
-      // 灰色反印代表摺票留下的圈選章痕跡。
+      // 粉色反印代表摺票留下的圈選章痕跡。
       const spot = boxSpot(String(mark.candidate));
       ops.push(ghostCircle(spot.x, spot.y, 100));
-      ops.push(...stampLines(spot.x, spot.y, "#7d776e", 100));
+      ops.push(...stampLines(spot.x, spot.y, "#c4372f86", 100));
       continue;
     }
     if (mark.place === "outside" && mark.kind === "ink") {
@@ -174,7 +206,7 @@ function marksToOps(marks) {
         y: 430,
         w: 18,
         h: 15,
-        stroke: "#7d776e",
+        stroke: "#c4372f86",
         weight: 1.5,
         alpha: 180,
       });
@@ -184,8 +216,8 @@ function marksToOps(marks) {
       // 手畫叉號代表未使用官方圈選工具。
       const spot = boxSpot(String(mark.candidate));
       ops.push(
-        { op: "line", x1: spot.x - 7, y1: spot.y - 7, x2: spot.x + 7, y2: spot.y + 7, stroke: "#24324a", weight: 2 },
-        { op: "line", x1: spot.x + 7, y1: spot.y - 7, x2: spot.x - 7, y2: spot.y + 7, stroke: "#24324a", weight: 2 }
+        { op: "line", x1: spot.x - 7, y1: spot.y - 7, x2: spot.x + 7, y2: spot.y + 7, stroke: "#0543af", weight: 2 },
+        { op: "line", x1: spot.x + 7, y1: spot.y - 7, x2: spot.x - 7, y2: spot.y + 7, stroke: "#0543af", weight: 2 }
       );
       continue;
     }
@@ -198,7 +230,7 @@ function marksToOps(marks) {
         y: 112,
         w: 58,
         h: 28,
-        stroke: "#c4372f",
+        stroke: "#c4372f86",
         weight: 2.8,
       });
       continue;
@@ -235,26 +267,39 @@ function signatureOps() {
 function sealOps() {
   return [
     { op: "rect", x: 183, y: 95, w: 54, h: 34, stroke: "#c4372f", weight: 2.4 },
-    { op: "text", x: 210, y: 112, text: "私章", size: 13, fill: "#c4372f", align: "center" },
+    { op: "text", x: 210, y: 112, text: "私人印章", size: 13, fill: "#c4372f", align: "center" },
   ];
 }
 
 // 同心紋路代表手指留下的指印。
 function fingerprintOps() {
-  const ops = [];
-  const rings = [10, 16, 22, 28];
-  for (const ring of rings) {
-    ops.push({
-      op: "ellipse",
-      x: 210,
-      y: 112,
-      w: ring * 2,
-      h: ring * 1.5,
-      stroke: "#24324a",
-      weight: 1.1,
-      alpha: 190,
-    });
+  const ops = [62, 52, 42].map((w) => ({
+    op: "arc",
+    x: 210,
+    y: 112,
+    w,
+    h: w * 0.74,
+    start: 0.25,
+    stop: 5.9,
+    stroke: "#c4372f86",
+    weight: 1.1,
+    alpha: 190,
+  }));
+  const turns = 2.4;
+  const steps = 96;
+  const points = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const angle = (i / steps) * turns * Math.PI * 2;
+    const radius = 2 + (20 * i) / steps;
+    points.push([210 + radius * Math.cos(angle), 112 + radius * 0.72 * Math.sin(angle)]);
   }
+  ops.push({
+    op: "polyline",
+    points,
+    stroke: "#c4372f86",
+    weight: 1.1,
+    alpha: 190,
+  });
   return ops;
 }
 

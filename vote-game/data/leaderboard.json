@@ -45,6 +45,15 @@
     "at": "2026-12-06T06:32:24.290Z"
   },
   {
+    "name": "7",
+    "accuracy": 0.9,
+    "firstTryRate": 0.9,
+    "corrections": 0,
+    "avgSeconds": 3.4,
+    "trust": 82,
+    "at": "2026-12-12T15:33:05.433Z"
+  },
+  {
     "name": "陳歆歆",
     "accuracy": 0.875,
     "firstTryRate": 0.875,
@@ -52,6 +61,15 @@
     "avgSeconds": 3.3,
     "trust": 94,
     "at": "2026-12-07T05:20:46.023Z"
+  },
+  {
+    "name": "77",
+    "accuracy": 0.8,
+    "firstTryRate": 0.8,
+    "corrections": 0,
+    "avgSeconds": 1.5,
+    "trust": 94,
+    "at": "2026-12-12T15:05:51.303Z"
   },
   {
     "name": "77",

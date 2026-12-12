@@ -47,6 +47,31 @@ test("官方圈選章圖樣為正圓、垂直直徑及由圓心斜向左下的�
   );
 });
 
+test("選票三位候選人欄位等寬分開，左側欄名逐字直排", () => {
+  const ballot = toPublicBallot(createDeck()[0]);
+  const cards = ballot.drawings.filter((op) => op.op === "rect" && op.y === 82 && op.h === 356);
+  assert.deepEqual(
+    cards.map(({ x, w }) => [x, w]),
+    [[73, 106], [185, 106], [297, 106]]
+  );
+  assert.deepEqual(
+    ballot.drawings.filter((op) => op.op === "text" && op.x === 38).map((op) => op.text).join(""),
+    "圈選欄號次欄相片欄姓名欄推薦政黨"
+  );
+});
+
+test("指印使用橢圓外弧與開口螺旋線", () => {
+  const ballot = createDeck().find((item) => item.privateMark === "fingerprint");
+  assert.ok(ballot);
+  const drawings = toPublicBallot(ballot).drawings;
+  const ridges = drawings.filter((op) => op.op === "arc" && op.x === 210 && op.y === 112);
+  const spiral = drawings.find((op) => op.op === "polyline");
+  assert.equal(ridges.length, 3);
+  assert.ok(spiral);
+  assert.equal(spiral.points.length, 97);
+  assert.notDeepEqual(spiral.points[0], spiral.points.at(-1));
+});
+
 test("官方圈選章只印出部分但仍可辨識時有效", () => {
   const result = judgeBallot(
     sample({
