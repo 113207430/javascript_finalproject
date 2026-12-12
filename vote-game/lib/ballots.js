@@ -4,9 +4,9 @@ const PAPER_W = 420;
 const PAPER_H = 500;
 
 const BOXES = [
-  { id: "1", y: 164, name: "沈小圓", party: "無黨籍" },
-  { id: "2", y: 286, name: "蔣小叉", party: "無黨籍" },
-  { id: "3", y: 408, name: "唐小角", party: "無黨籍" },
+  { id: "1", x: 126, name: "沈小圓", party: "無黨籍" },
+  { id: "2", x: 210, name: "蔣小叉", party: "無黨籍" },
+  { id: "3", x: 294, name: "唐小角", party: "無黨籍" },
 ];
 
 // 票樣與判例依中選會 115 年工作人員手冊附錄九製作。
@@ -71,119 +71,41 @@ const DECK = [
 function baseForm(serial) {
   const ops = [
     { op: "rect", x: 10, y: 10, w: 400, h: 480, stroke: "#2a241c", weight: 1.4 },
-    { op: "text", x: 210, y: 30, text: "地方公職人員選舉選舉票樣", size: 15, fill: "#2a241c", align: "center" },
-    { op: "text", x: 158, y: 58, text: "第一圖・選舉票", size: 12, fill: "#4a4036", align: "center" },
-    { op: "text", x: 360, y: 58, text: "第二圖・候選人名單", size: 10, fill: "#4a4036", align: "center" },
-    { op: "rect", x: 20, y: 70, w: 276, h: 404, stroke: "#2a241c", weight: 1.2 },
-    { op: "rect", x: 304, y: 70, w: 96, h: 404, stroke: "#2a241c", weight: 1.2 },
-    { op: "text", x: 128, y: 89, text: "新北市・虛構里", size: 12, fill: "#2a241c", align: "center" },
-    { op: "text", x: 128, y: 105, text: "里長選舉選舉票", size: 13, fill: "#2a241c", align: "center" },
-    { op: "text", x: 128, y: 123, text: `選票編號 ${serial}`, size: 9, fill: "#4a4036", align: "center" },
-    { op: "rect", x: 225, y: 78, w: 60, h: 38, stroke: "#c4372f", weight: 1.5 },
-    { op: "text", x: 255, y: 97, text: "選舉委員會關防", size: 8, fill: "#c4372f", align: "center" },
-    { op: "rect", x: 36, y: 142, w: 194, h: 250, stroke: "#aaa398", weight: 1, dash: [4, 3] },
-    { op: "text", x: 133, y: 224, text: "○年○○○選舉", size: 16, fill: "#2a241c", align: "center" },
-    { op: "text", x: 133, y: 250, text: "選舉選舉票", size: 20, fill: "#2a241c", align: "center" },
-    { op: "text", x: 133, y: 286, text: "（圈選候選人號次）", size: 10, fill: "#6a5d50", align: "center" },
-    { op: "text", x: 133, y: 370, text: "圈選後投入票匭", size: 10, fill: "#6a5d50", align: "center" },
-    { op: "text", x: 263, y: 127, text: "圈選欄", size: 9, fill: "#2a241c", align: "center" },
-    { op: "line", x1: 245, y1: 138, x2: 245, y2: 454, stroke: "#2a241c", weight: 1 },
-    { op: "text", x: 352, y: 91, text: "號次・相片・姓名・政黨", size: 8, fill: "#2a241c", align: "center" },
+    { op: "text", x: 210, y: 38, text: "新北市虛構里里長選舉選舉票", size: 16, fill: "#2a241c", align: "center" },
+    { op: "rect", x: 68, y: 82, w: 284, h: 356, stroke: "#2a241c", weight: 1.2 },
+    { op: "line", x1: 68, y1: 142, x2: 352, y2: 142, stroke: "#2a241c", weight: 1 },
+    { op: "line", x1: 68, y1: 192, x2: 352, y2: 192, stroke: "#2a241c", weight: 1 },
+    { op: "line", x1: 68, y1: 322, x2: 352, y2: 322, stroke: "#2a241c", weight: 1 },
+    { op: "line", x1: 68, y1: 372, x2: 352, y2: 372, stroke: "#2a241c", weight: 1 },
+    { op: "line", x1: 152, y1: 82, x2: 152, y2: 438, stroke: "#2a241c", weight: 1 },
+    { op: "line", x1: 236, y1: 82, x2: 236, y2: 438, stroke: "#2a241c", weight: 1 },
   ];
+  ops.push(
+    { op: "text", x: 38, y: 112, text: "圈選欄", size: 9, fill: "#2a241c", align: "center" },
+    { op: "text", x: 38, y: 167, text: "號次欄", size: 9, fill: "#2a241c", align: "center" },
+    { op: "text", x: 38, y: 257, text: "相片欄", size: 9, fill: "#2a241c", align: "center" },
+    { op: "text", x: 38, y: 347, text: "姓名欄", size: 9, fill: "#2a241c", align: "center" },
+    { op: "text", x: 38, y: 405, text: "推薦政黨", size: 8, fill: "#2a241c", align: "center" }
+  );
   for (const box of BOXES) {
     ops.push(
-      { op: "rect", x: 304, y: box.y - 36, w: 96, h: 112, stroke: "#2a241c", weight: 1 },
-      { op: "line", x1: 328, y1: box.y - 36, x2: 328, y2: box.y + 76, stroke: "#2a241c", weight: 0.8 },
-      { op: "line", x1: 355, y1: box.y - 36, x2: 355, y2: box.y + 76, stroke: "#2a241c", weight: 0.8 }
+      { op: "text", x: box.x, y: 167, text: box.id, size: 18, fill: "#2a241c", align: "center" },
+      { op: "ellipse", x: box.x, y: 248, w: 38, h: 46, fill: "#ddd9cf", stroke: "#77736d", weight: 0.8 },
+      { op: "ellipse", x: box.x, y: 294, w: 54, h: 30, fill: "#dedbd4", stroke: "#77736d", weight: 0.8 },
+      { op: "text", x: box.x, y: 347, text: box.name, size: 12, fill: "#2a241c", align: "center" },
+      { op: "text", x: box.x, y: 405, text: box.party, size: 9, fill: "#2a241c", align: "center" }
     );
-    ops.push({
-      op: "rect",
-      x: 245,
-      y: box.y - 36,
-      w: 51,
-      h: 112,
-      stroke: "#2a241c",
-      weight: 1,
-    });
-    ops.push({
-      op: "text",
-      x: 263,
-      y: box.y - 22,
-      text: `${box.id}號`,
-      size: 10,
-      fill: "#2a241c",
-      align: "center",
-    });
-    ops.push({
-      op: "text",
-      x: 316,
-      y: box.y - 20,
-      text: `${box.id}號`,
-      size: 9,
-      fill: "#2a241c",
-      align: "center",
-    });
-    ops.push({
-      op: "ellipse",
-      x: 341,
-      y: box.y + 3,
-      w: 17,
-      h: 20,
-      fill: "#dedbd4",
-      stroke: "#77736d",
-      weight: 0.8,
-    });
-    ops.push({
-      op: "ellipse",
-      x: 341,
-      y: box.y + 25,
-      w: 27,
-      h: 13,
-      fill: "#dedbd4",
-      stroke: "#77736d",
-      weight: 0.8,
-    });
-    ops.push({
-      op: "text",
-      x: 377,
-      y: box.y + 15,
-      text: box.name,
-      size: 10,
-      fill: "#2a241c",
-      align: "center",
-    });
-    ops.push({
-      op: "text",
-      x: 377,
-      y: box.y + 48,
-      text: box.party,
-      size: 8,
-      fill: "#2a241c",
-      align: "center",
-    });
-    ops.push({
-      op: "text",
-      x: 263,
-      y: box.y + 52,
-      text: "選舉區",
-      size: 8,
-      fill: "#6a5d50",
-      align: "center",
-    });
   }
-  ops.push(
-    { op: "text", x: 210, y: 484, text: "模擬選票・候選人及選舉資料均為虛構", size: 9, fill: "#6a5d50", align: "center" }
-  );
   return ops;
 }
 
 function boxSpot(candidate) {
   for (const box of BOXES) {
     if (box.id === candidate) {
-      return { x: 263, y: box.y };
+      return { x: box.x, y: 112 };
     }
   }
-  return { x: 263, y: 286 };
+  return { x: 210, y: 112 };
 }
 
 function fullCircle(x, y) {
@@ -275,8 +197,8 @@ function marksToOps(marks) {
     if (mark.place === "straddle" && mark.identifiable !== true) {
       ops.push({
         op: "ellipse",
-        x: 246,
-        y: 286,
+        x: 210,
+        y: 112,
         w: 58,
         h: 28,
         stroke: "#c4372f",
@@ -301,8 +223,8 @@ function signatureOps() {
   return [
     {
       op: "text",
-      x: 158,
-      y: 286,
+      x: 210,
+      y: 112,
       text: "王大明",
       size: 18,
       fill: "#1d4e89",
@@ -313,8 +235,8 @@ function signatureOps() {
 
 function sealOps() {
   return [
-    { op: "rect", x: 122, y: 318, w: 54, h: 34, stroke: "#c4372f", weight: 2.4 },
-    { op: "text", x: 149, y: 335, text: "私章", size: 13, fill: "#c4372f", align: "center" },
+    { op: "rect", x: 183, y: 95, w: 54, h: 34, stroke: "#c4372f", weight: 2.4 },
+    { op: "text", x: 210, y: 112, text: "私章", size: 13, fill: "#c4372f", align: "center" },
   ];
 }
 
@@ -324,8 +246,8 @@ function fingerprintOps() {
   for (const ring of rings) {
     ops.push({
       op: "ellipse",
-      x: 158,
-      y: 286,
+      x: 210,
+      y: 112,
       w: ring * 2,
       h: ring * 1.5,
       stroke: "#24324a",
@@ -361,8 +283,8 @@ function makeDrawings(spec, serial) {
   if (spec.official === false) {
     ops.push({
       op: "text",
-      x: 158,
-      y: 286,
+      x: 210,
+      y: 112,
       text: "非官方選票",
       size: 20,
       fill: "#a33b32",
@@ -379,16 +301,16 @@ function makeDrawings(spec, serial) {
     for (const op of fingerprintOps()) ops.push(op);
   }
   if (spec.writing === true) {
-    ops.push({ op: "text", x: 158, y: 286, text: "加寫符號！", size: 20, fill: "#24324a", align: "center" });
+    ops.push({ op: "text", x: 210, y: 112, text: "加寫符號！", size: 12, fill: "#24324a", align: "center" });
   }
   if (spec.altered === true) {
-    ops.push({ op: "line", x1: 250, y1: 276, x2: 276, y2: 296, stroke: "#24324a", weight: 2.4 });
-    ops.push({ op: "text", x: 263, y: 330, text: "塗改", size: 10, fill: "#24324a", align: "center" });
+    ops.push({ op: "line", x1: 198, y1: 102, x2: 222, y2: 122, stroke: "#24324a", weight: 2.4 });
+    ops.push({ op: "text", x: 210, y: 132, text: "塗改", size: 8, fill: "#24324a", align: "center" });
   }
   if (spec.obscured === true) {
     ops.push({
       op: "poly",
-      points: [[251, 397], [259, 390], [273, 394], [278, 405], [267, 418], [251, 411]],
+      points: [[282, 102], [290, 95], [304, 99], [309, 110], [298, 123], [282, 116]],
       fill: "#75695d",
       stroke: "#51483f",
       weight: 1,

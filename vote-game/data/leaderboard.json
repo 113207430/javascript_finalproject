@@ -52,5 +52,14 @@
     "avgSeconds": 3.3,
     "trust": 94,
     "at": "2026-12-07T05:20:46.023Z"
+  },
+  {
+    "name": "p",
+    "accuracy": 0.8,
+    "firstTryRate": 0.8,
+    "corrections": 0,
+    "avgSeconds": 2.5,
+    "trust": 94,
+    "at": "2026-12-12T14:25:04.619Z"
   }
 ]
