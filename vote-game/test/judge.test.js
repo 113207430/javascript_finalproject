@@ -72,6 +72,35 @@ test("指印使用橢圓外弧與開口螺旋線", () => {
   assert.notDeepEqual(spiral.points[0], spiral.points.at(-1));
 });
 
+test("撕角擴大並呈現不規則撕裂邊", () => {
+  const ballot = createDeck().find((item) => item.torn);
+  assert.ok(ballot);
+  const tear = toPublicBallot(ballot).drawings.find(
+    (op) => op.op === "poly" && op.fill === "#e7d7bd"
+  );
+  assert.ok(tear);
+  assert.equal(tear.points.length, 11);
+  assert.ok(Math.min(...tear.points.map((point) => point[0])) < 360);
+  assert.ok(Math.min(...tear.points.map((point) => point[1])) < 420);
+});
+
+test("污漬包含不規則主潑濺與多個小污點", () => {
+  const ballot = createDeck().find((item) =>
+    item.drawings.some((op) => op.op === "poly" && op.fill === "#51483f")
+  );
+  assert.ok(ballot);
+  const drawings = toPublicBallot(ballot).drawings;
+  const splashes = drawings.filter(
+    (op) => op.op === "poly" && op.fill === "#51483f"
+  );
+  const smallStains = drawings.filter(
+    (op) => op.op === "ellipse" && op.fill === "#51483f"
+  );
+  assert.equal(splashes.length, 1);
+  assert.ok(splashes[0].points.length >= 16);
+  assert.equal(smallStains.length, 5);
+});
+
 test("官方圈選章只印出部分但仍可辨識時有效", () => {
   const result = judgeBallot(
     sample({

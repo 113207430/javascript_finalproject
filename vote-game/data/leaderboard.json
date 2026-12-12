@@ -45,6 +45,15 @@
     "at": "2026-12-06T06:32:24.290Z"
   },
   {
+    "name": "=",
+    "accuracy": 0.9,
+    "firstTryRate": 0.9,
+    "corrections": 0,
+    "avgSeconds": 2.5,
+    "trust": 94,
+    "at": "2026-12-12T16:12:14.842Z"
+  },
+  {
     "name": "7",
     "accuracy": 0.9,
     "firstTryRate": 0.9,
@@ -79,14 +88,5 @@
     "avgSeconds": 2.4,
     "trust": 94,
     "at": "2026-12-12T14:41:09.659Z"
-  },
-  {
-    "name": "p",
-    "accuracy": 0.8,
-    "firstTryRate": 0.8,
-    "corrections": 0,
-    "avgSeconds": 2.5,
-    "trust": 94,
-    "at": "2026-12-12T14:25:04.619Z"
   }
 ]
