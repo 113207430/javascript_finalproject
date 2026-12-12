@@ -54,6 +54,15 @@
     "at": "2026-12-07T05:20:46.023Z"
   },
   {
+    "name": "77",
+    "accuracy": 0.8,
+    "firstTryRate": 0.8,
+    "corrections": 0,
+    "avgSeconds": 2.4,
+    "trust": 94,
+    "at": "2026-12-12T14:41:09.659Z"
+  },
+  {
     "name": "p",
     "accuracy": 0.8,
     "firstTryRate": 0.8,

@@ -25,6 +25,28 @@ test("使用官方圈選章清楚圈一位", () => {
   assert.deepEqual(result, { choice: "2", rule: "clear-stamp" });
 });
 
+test("官方圈選章圖樣為正圓、垂直直徑及由圓心斜向左下的線", () => {
+  const drawings = createDeck().map((ballot) => toPublicBallot(ballot).drawings);
+  const hasOfficialStamp = drawings.some((ops) => {
+    const circle = ops.some(
+      (op) => op.op === "ellipse" && op.x === 126 && op.y === 112 && op.w === 24 && op.h === 24 && op.stroke === "#c4372f"
+    );
+    const verticalDiameter = ops.some(
+      (op) => op.op === "line" && op.x1 === 126 && op.y1 === 100 && op.x2 === 126 && op.y2 === 124 && op.stroke === "#c4372f"
+    );
+    const diagonal = ops.some(
+      (op) => op.op === "line" && op.x1 === 126 && op.y1 === 112 && op.x2 === 117.5 && op.y2 === 120.5 && op.stroke === "#c4372f"
+    );
+    return circle && verticalDiameter && diagonal;
+  });
+
+  assert.equal(hasOfficialStamp, true);
+  assert.equal(
+    drawings.some((ops) => ops.some((op) => op.op === "poly" && op.stroke === "#c4372f")),
+    false
+  );
+});
+
 test("官方圈選章只印出部分但仍可辨識時有效", () => {
   const result = judgeBallot(
     sample({

@@ -149,30 +149,25 @@ function ghostCircle(x, y, alpha) {
   };
 }
 
-function stampTriangle(x, y, alpha = 255) {
-  return {
-    op: "poly",
-    points: [
-      [x, y - 6],
-      [x - 6, y + 5],
-      [x + 6, y + 5],
-    ],
-    stroke: "#c4372f",
-    weight: 1.8,
-    alpha,
-  };
+function stampLines(x, y, color = "#c4372f", alpha = 255) {
+  return [
+    { op: "line", x1: x, y1: y - 12, x2: x, y2: y + 12, stroke: color, weight: 3.4, alpha },
+    { op: "line", x1: x, y1: y, x2: x - 8.5, y2: y + 8.5, stroke: color, weight: 3.4, alpha },
+  ];
 }
 
 function marksToOps(marks) {
   const ops = [];
   for (const mark of marks) {
     if (mark.kind === "fold") {
+      // 灰色反印代表摺票留下的圈選章痕跡。
       const spot = boxSpot(String(mark.candidate));
       ops.push(ghostCircle(spot.x, spot.y, 100));
-      ops.push(stampTriangle(spot.x, spot.y, 100));
+      ops.push(...stampLines(spot.x, spot.y, "#7d776e", 100));
       continue;
     }
     if (mark.place === "outside" && mark.kind === "ink") {
+      // 圈選欄外的一般印泥痕，不是另一個圈選記號。
       ops.push({
         op: "ellipse",
         x: 44,
@@ -186,6 +181,7 @@ function marksToOps(marks) {
       continue;
     }
     if (mark.kind === "hand") {
+      // 手畫叉號代表未使用官方圈選工具。
       const spot = boxSpot(String(mark.candidate));
       ops.push(
         { op: "line", x1: spot.x - 7, y1: spot.y - 7, x2: spot.x + 7, y2: spot.y + 7, stroke: "#24324a", weight: 2 },
@@ -195,6 +191,7 @@ function marksToOps(marks) {
     }
     if (mark.place !== "candidate" && mark.place !== "straddle") continue;
     if (mark.place === "straddle" && mark.identifiable !== true) {
+      // 橫跨欄位的圈印無法辨認時，以橢圓表示模糊範圍。
       ops.push({
         op: "ellipse",
         x: 210,
@@ -210,15 +207,16 @@ function marksToOps(marks) {
     if (mark.place === "straddle") spot.x += 17;
     if (mark.kind === "stamp" && mark.complete === false) {
       ops.push(partialStamp(spot.x, spot.y));
-      ops.push(stampTriangle(spot.x, spot.y, 220));
+      ops.push(...stampLines(spot.x, spot.y, "#c4372f", 220));
     } else if (mark.kind === "stamp") {
       ops.push(fullCircle(spot.x, spot.y));
-      ops.push(stampTriangle(spot.x, spot.y));
+      ops.push(...stampLines(spot.x, spot.y));
     }
   }
   return ops;
 }
 
+// 親筆姓名代表簽名。
 function signatureOps() {
   return [
     {
@@ -233,6 +231,7 @@ function signatureOps() {
   ];
 }
 
+// 方框內的「私章」代表另蓋本人印章。
 function sealOps() {
   return [
     { op: "rect", x: 183, y: 95, w: 54, h: 34, stroke: "#c4372f", weight: 2.4 },
@@ -240,6 +239,7 @@ function sealOps() {
   ];
 }
 
+// 同心紋路代表手指留下的指印。
 function fingerprintOps() {
   const ops = [];
   const rings = [10, 16, 22, 28];
@@ -258,6 +258,7 @@ function fingerprintOps() {
   return ops;
 }
 
+// 撕角代表選票破損、不完整。
 function tearOps() {
   return [
     {
@@ -281,6 +282,7 @@ function makeDrawings(spec, serial) {
   const ops = baseForm(serial);
   for (const op of marksToOps(spec.marks || [])) ops.push(op);
   if (spec.official === false) {
+    // 非官方選票以文字標示。
     ops.push({
       op: "text",
       x: 210,
@@ -301,13 +303,16 @@ function makeDrawings(spec, serial) {
     for (const op of fingerprintOps()) ops.push(op);
   }
   if (spec.writing === true) {
-    ops.push({ op: "text", x: 210, y: 112, text: "加寫符號！", size: 12, fill: "#24324a", align: "center" });
+    // 選票上另寫文字或符號。
+    ops.push({ op: "text", x: 210, y: 112, text: "？？？？？", size: 12, fill: "#24324a", align: "center" });
   }
   if (spec.altered === true) {
+    // 斜線及「我不要了」表示圈選後塗改。
     ops.push({ op: "line", x1: 198, y1: 102, x2: 222, y2: 122, stroke: "#24324a", weight: 2.4 });
-    ops.push({ op: "text", x: 210, y: 132, text: "塗改", size: 8, fill: "#24324a", align: "center" });
+    ops.push({ op: "text", x: 210, y: 132, text: "我不要了", size: 8, fill: "#24324a", align: "center" });
   }
   if (spec.obscured === true) {
+    // 深色污漬遮住圈選處，表示無法辨識。
     ops.push({
       op: "poly",
       points: [[282, 102], [290, 95], [304, 99], [309, 110], [298, 123], [282, 116]],
