@@ -1,16 +1,34 @@
 // 做出一副選票。判定用的欄位留在伺服器，toPublicBallot 只留下畫圖需要的形狀。
 
-const PAPER_W = 420;
-const PAPER_H = 500;
+// 票面底圖 public/assets/ballot.png 是 1920×1080，這裡取一半（960×540），比例一模一樣。
+const PAPER_W = 960;
+const PAPER_H = 540;
+
+// 下面所有圈章、簽名、指印等座標，原本是照舊的 420×500 票面寫的。
+// 不一一改寫，而是統一換算到新底圖：舊的三個圈選欄中心（x=126/238/350、y=112）
+// 剛好對到新底圖三個圈選欄的中心。要微調位置只改這三個數字。
+export const PLACE = { s: 1.634, bx: 269, by: -107 };
 
 const BOXES = [
-  { id: "1", x: 126, name: "沈小圓", party: "無黨籍" },
-  { id: "2", x: 238, name: "蔣小叉", party: "無黨籍" },
-  { id: "3", x: 350, name: "唐小角", party: "無黨籍" },
+  { id: "1", x: 126 },
+  { id: "2", x: 238 },
+  { id: "3", x: 350 },
 ];
 
-const CANDIDATE_CARD = { y: 82, w: 106, h: 356 };
-const FIELD_DIVIDERS = [142, 192, 322, 372];
+function place(op) {
+  if (op.raw) return op;
+  const px = (x) => x * PLACE.s + PLACE.bx;
+  const py = (y) => y * PLACE.s + PLACE.by;
+  const out = { ...op };
+  for (const key of ["x", "x1", "x2"]) if (key in out) out[key] = px(out[key]);
+  for (const key of ["y", "y1", "y2"]) if (key in out) out[key] = py(out[key]);
+  for (const key of ["w", "h", "size", "weight"]) {
+    if (typeof out[key] === "number") out[key] *= PLACE.s;
+  }
+  if (out.points) out.points = out.points.map(([x, y]) => [px(x), py(y)]);
+  if (out.dash) out.dash = out.dash.map((value) => value * PLACE.s);
+  return out;
+}
 
 // 票樣與判例依中選會 115 年工作人員手冊附錄九製作。
 const DECK = [
@@ -70,66 +88,6 @@ const DECK = [
     ],
   },
 ];
-
-function baseForm(serial) {
-  const ops = [
-    { op: "rect", x: 10, y: 10, w: 400, h: 480, stroke: "#2a241c", weight: 1.4 },
-    { op: "text", x: 210, y: 38, text: "新北市虛構里里長選舉選舉票", size: 16, fill: "#2a241c", align: "center" },
-  ];
-  const rows = [
-    { label: "圈選欄", y: 112, size: 9 },
-    { label: "號次欄", y: 167, size: 9 },
-    { label: "相片欄", y: 257, size: 9 },
-    { label: "姓名欄", y: 347, size: 9 },
-    { label: "推薦政黨", y: 405, size: 8 },
-  ];
-
-  ops.push(
-    ...rows.flatMap(({ label, y, size }) =>
-      Array.from(label).map((character, index, characters) => ({
-        op: "text",
-        x: 38,
-        y: y + (index - (characters.length - 1) / 2) * 10,
-        text: character,
-        size,
-        fill: "#2a241c",
-        align: "center",
-      }))
-    )
-  );
-
-  for (const box of BOXES) {
-    const left = box.x - CANDIDATE_CARD.w / 2;
-    ops.push({
-      op: "rect",
-      x: left,
-      y: CANDIDATE_CARD.y,
-      w: CANDIDATE_CARD.w,
-      h: CANDIDATE_CARD.h,
-      stroke: "#2a241c",
-      weight: 1.2,
-    });
-    for (const y of FIELD_DIVIDERS) {
-      ops.push({
-        op: "line",
-        x1: left,
-        y1: y,
-        x2: left + CANDIDATE_CARD.w,
-        y2: y,
-        stroke: "#2a241c",
-        weight: 1,
-      });
-    }
-    ops.push(
-      { op: "text", x: box.x, y: 167, text: box.id, size: 18, fill: "#2a241c", align: "center" },
-      { op: "ellipse", x: box.x, y: 248, w: 38, h: 46, fill: "#ddd9cf", stroke: "#77736d", weight: 0.8 },
-      { op: "ellipse", x: box.x, y: 294, w: 54, h: 30, fill: "#dedbd4", stroke: "#77736d", weight: 0.8 },
-      { op: "text", x: box.x, y: 347, text: box.name, size: 12, fill: "#2a241c", align: "center" },
-      { op: "text", x: box.x, y: 405, text: box.party, size: 9, fill: "#2a241c", align: "center" }
-    );
-  }
-  return ops;
-}
 
 function boxSpot(candidate) {
   for (const box of BOXES) {
@@ -202,12 +160,13 @@ function marksToOps(marks) {
       // 圈選欄外的一般印泥痕，不是另一個圈選記號。
       ops.push({
         op: "ellipse",
-        x: 44,
-        y: 430,
-        w: 18,
-        h: 15,
+        raw: true, // 已經是新票面座標：左側標題區的空白處
+        x: 200,
+        y: 470,
+        w: 30,
+        h: 25,
         stroke: "#c4372f86",
-        weight: 1.5,
+        weight: 2.5,
         alpha: 180,
       });
       continue;
@@ -325,11 +284,11 @@ function tearOps() {
       stroke: "#6d6256",
       weight: 1.4,
     },
-  ];
+  ].map((op) => ({ ...op, raw: true, points: op.points.map(([x, y]) => [x + 540, y + 40]) }));
 }
 
 function makeDrawings(spec, serial) {
-  const ops = baseForm(serial);
+  const ops = []; // 票面的框線和字都在底圖裡，這裡只畫圈章等記號。
   for (const op of marksToOps(spec.marks || [])) ops.push(op);
   if (spec.official === false) {
     // 非官方選票以文字標示。
@@ -424,7 +383,7 @@ function makeDrawings(spec, serial) {
   if (spec.torn === true) {
     for (const op of tearOps()) ops.push(op);
   }
-  return ops;
+  return ops.map(place);
 }
 
 function buildBallot(spec, index) {

@@ -3,7 +3,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { judgeBallot, summarize, CHOICES, RULE_LABELS } from "../lib/judge.js";
-import { createDeck, toPublicBallot } from "../lib/ballots.js";
+import { createDeck, toPublicBallot, PLACE } from "../lib/ballots.js";
+
+// 票面座標已換算到新底圖：測試用同一條公式算出預期位置。
+const px = (x) => x * PLACE.s + PLACE.bx;
+const py = (y) => y * PLACE.s + PLACE.by;
+const sz = (v) => v * PLACE.s;
 
 function sample(extra) {
   return {
@@ -29,13 +34,13 @@ test("官方圈選章圖樣為正圓、垂直直徑及由圓心斜向左下的�
   const drawings = createDeck().map((ballot) => toPublicBallot(ballot).drawings);
   const hasOfficialStamp = drawings.some((ops) => {
     const circle = ops.some(
-      (op) => op.op === "ellipse" && op.x === 126 && op.y === 112 && op.w === 24 && op.h === 24 && op.stroke === "#c4372f"
+      (op) => op.op === "ellipse" && op.x === px(126) && op.y === py(112) && op.w === sz(24) && op.h === sz(24) && op.stroke === "#c4372f"
     );
     const verticalDiameter = ops.some(
-      (op) => op.op === "line" && op.x1 === 126 && op.y1 === 100 && op.x2 === 126 && op.y2 === 124 && op.stroke === "#c4372f"
+      (op) => op.op === "line" && op.x1 === px(126) && op.y1 === py(100) && op.x2 === px(126) && op.y2 === py(124) && op.stroke === "#c4372f"
     );
     const diagonal = ops.some(
-      (op) => op.op === "line" && op.x1 === 126 && op.y1 === 112 && op.x2 === 117.5 && op.y2 === 120.5 && op.stroke === "#c4372f"
+      (op) => op.op === "line" && op.x1 === px(126) && op.y1 === py(112) && op.x2 === px(117.5) && op.y2 === py(120.5) && op.stroke === "#c4372f"
     );
     return circle && verticalDiameter && diagonal;
   });
@@ -47,24 +52,17 @@ test("官方圈選章圖樣為正圓、垂直直徑及由圓心斜向左下的�
   );
 });
 
-test("選票三位候選人欄位等寬分開，左側欄名逐字直排", () => {
+test("票面比例與底圖相同（1920×1080 = 16:9），框線文字由底圖負責", () => {
   const ballot = toPublicBallot(createDeck()[0]);
-  const cards = ballot.drawings.filter((op) => op.op === "rect" && op.y === 82 && op.h === 356);
-  assert.deepEqual(
-    cards.map(({ x, w }) => [x, w]),
-    [[73, 106], [185, 106], [297, 106]]
-  );
-  assert.deepEqual(
-    ballot.drawings.filter((op) => op.op === "text" && op.x === 38).map((op) => op.text).join(""),
-    "圈選欄號次欄相片欄姓名欄推薦政黨"
-  );
+  assert.equal(ballot.paper.w / ballot.paper.h, 1920 / 1080);
+  assert.equal(ballot.drawings.some((op) => op.op === "rect" && op.w > 300), false);
 });
 
 test("指印使用橢圓外弧與開口螺旋線", () => {
   const ballot = createDeck().find((item) => item.privateMark === "fingerprint");
   assert.ok(ballot);
   const drawings = toPublicBallot(ballot).drawings;
-  const ridges = drawings.filter((op) => op.op === "arc" && op.x === 210 && op.y === 112);
+  const ridges = drawings.filter((op) => op.op === "arc" && op.x === px(210) && op.y === py(112));
   const spiral = drawings.find((op) => op.op === "polyline");
   assert.equal(ridges.length, 3);
   assert.ok(spiral);
@@ -80,8 +78,8 @@ test("撕角擴大並呈現不規則撕裂邊", () => {
   );
   assert.ok(tear);
   assert.equal(tear.points.length, 11);
-  assert.ok(Math.min(...tear.points.map((point) => point[0])) < 360);
-  assert.ok(Math.min(...tear.points.map((point) => point[1])) < 420);
+  assert.ok(Math.min(...tear.points.map((point) => point[0])) < 920);
+  assert.ok(Math.min(...tear.points.map((point) => point[1])) < 460);
 });
 
 test("污漬包含不規則主潑濺與多個小污點", () => {
@@ -307,6 +305,6 @@ test("送給前端的選票沒有答案", () => {
     for (const word of secretWords) {
       assert.equal(blob.includes(word), false, word);
     }
-    assert.ok(pub.drawings.length > 8);
+    assert.ok(Array.isArray(pub.drawings));
   }
 });

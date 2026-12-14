@@ -27,6 +27,12 @@ function windowResized() {
   resizeCanvas(stage.clientWidth, stage.clientHeight);
 }
 
+let ballotImg = null;
+
+function preload() {
+  ballotImg = loadImage("assets/ballot.png");
+}
+
 const UI_FONT = "PingFang TC, Heiti TC, sans-serif";
 const BALLOT_FONT = '"Noto Serif TC", "Songti TC", PMingLiU, serif';
 const fontLoaded = new Set();
@@ -96,29 +102,15 @@ function drawBallot(area, ballot) {
 
 // 在 g（主畫布或 createGraphics）上畫一張有紙質的選票。
 function paintBallot(g, px, py, pw, ph, scale, ballot) {
-  g.noStroke();
-  g.fill("#f3ead3");
-  g.rect(px, py, pw, ph);
-  // 紙纖維與雜點：用選票編號當亂數種子，同一張每次畫都一樣，不會閃。
-  let seed = 0;
-  for (const ch of String(ballot.id)) seed += ch.charCodeAt(0);
-  randomSeed(seed);
-  for (let i = 0; i < 240; i += 1) {
-    const x = px + random(pw);
-    const y = py + random(ph);
-    g.stroke(130, 98, 55, random(8, 24));
-    g.strokeWeight(0.7);
-    g.line(x, y, x + random(-7, 7), y + random(-3, 3));
+  // 票面底圖（1920×1080 縮放到 pw×ph，比例不變）
+  // 底圖比例和票面不同時（例如伺服器還是舊版）就不硬塞，避免圖片被壓扁。
+  const sameRatio = ballotImg && Math.abs(pw / ph - ballotImg.width / ballotImg.height) < 0.01;
+  if (sameRatio) g.image(ballotImg, px, py, pw, ph);
+  else {
+    g.noStroke();
+    g.fill("#f3ead3");
+    g.rect(px, py, pw, ph);
   }
-  g.noStroke();
-  for (let i = 0; i < 110; i += 1) {
-    g.fill(110, 80, 40, random(20, 70));
-    g.ellipse(px + random(pw), py + random(ph), random(0.6, 1.8));
-  }
-  g.noFill();
-  g.stroke(120, 90, 50, 30);
-  g.strokeWeight(10 * scale);
-  g.rect(px, py, pw, ph);
   preloadBallotFont(ballot);
   g.textFont(BALLOT_FONT);
   const map = { ox: px, oy: py, scale };
