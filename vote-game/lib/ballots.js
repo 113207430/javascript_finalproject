@@ -15,6 +15,27 @@ const BOXES = [
   { id: "3", x: 350 },
 ];
 
+// 底圖上三個候選人欄位是空白的，人像、姓名、政黨由程式補上。
+// 座標直接用新票面（960×540，也就是底圖的一半）：欄位中心 x、各列中心 y 都是照底圖量的。
+const CANDIDATES = [
+  { x: 475, name: "沈小圓", party: "無黨籍" },
+  { x: 657.5, name: "蔣小叉", party: "無黨籍" },
+  { x: 841, name: "唐小角", party: "無黨籍" },
+];
+
+function candidateOps() {
+  const ops = [];
+  for (const person of CANDIDATES) {
+    ops.push(
+      { op: "ellipse", x: person.x, y: 226, w: 46, h: 54, fill: "#ddd9cf", stroke: "#77736d", weight: 1 },
+      { op: "ellipse", x: person.x, y: 282, w: 86, h: 44, fill: "#dedbd4", stroke: "#77736d", weight: 1 },
+      { op: "text", x: person.x, y: 356, text: person.name, size: 26, fill: "#2a241c", align: "center" },
+      { op: "text", x: person.x, y: 460, text: person.party, size: 20, fill: "#2a241c", align: "center" }
+    );
+  }
+  return ops.map((op) => ({ ...op, raw: true }));
+}
+
 function place(op) {
   if (op.raw) return op;
   const px = (x) => x * PLACE.s + PLACE.bx;
@@ -185,7 +206,7 @@ function marksToOps(marks) {
       // 橫跨欄位的圈印無法辨認時，以橢圓表示模糊範圍。
       ops.push({
         op: "ellipse",
-        x: 210,
+        x: 182,
         y: 112,
         w: 58,
         h: 28,
@@ -195,7 +216,7 @@ function marksToOps(marks) {
       continue;
     }
     const spot = boxSpot(String(mark.candidate));
-    if (mark.place === "straddle") spot.x += 17;
+    if (mark.place === "straddle") spot.x += 50;
     if (mark.kind === "stamp" && mark.complete === false) {
       ops.push(partialStamp(spot.x, spot.y));
       ops.push(...stampLines(spot.x, spot.y, "#c4372f", 220));
@@ -383,7 +404,8 @@ function makeDrawings(spec, serial) {
   if (spec.torn === true) {
     for (const op of tearOps()) ops.push(op);
   }
-  return ops.map(place);
+  // 候選人資料放最前面，之後的圈章、簽名、污漬才會蓋在上面。
+  return [...candidateOps(), ...ops.map(place)];
 }
 
 function buildBallot(spec, index) {
