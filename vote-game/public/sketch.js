@@ -27,11 +27,26 @@ function windowResized() {
   resizeCanvas(stage.clientWidth, stage.clientHeight);
 }
 
+const UI_FONT = "PingFang TC, Heiti TC, sans-serif";
+const BALLOT_FONT = '"Noto Serif TC", "Songti TC", PMingLiU, serif';
+const fontLoaded = new Set();
+
+// canvas 不會自己下載字型：把這張選票用到的字交給瀏覽器預先載入，之後每一幀就會用新字型。
+function preloadBallotFont(ballot) {
+  if (fontLoaded.has(ballot.id) || !document.fonts) return;
+  fontLoaded.add(ballot.id);
+  let chars = "";
+  for (const op of ballot.drawings) if (op.op === "text") chars += op.text;
+  document.fonts.load('500 16px "Noto Serif TC"', chars).catch(() => {});
+}
+
 function draw() {
   background("#6b4428");
+  textFont(UI_FONT);
   const areas = layoutAreas();
   if (game.ballot) drawBallot(areas.paper, game.ballot);
   else drawTray(areas.paper);
+  textFont(UI_FONT);
   drawBoard(areas.board, game.counts);
 }
 
@@ -74,12 +89,52 @@ function drawBallot(area, ballot) {
   const px = area.x + (area.w - pw) / 2;
   const py = area.y + (area.h - ph) / 2;
   noStroke();
-  fill(40, 24, 12, 70);
-  rect(px + 8, py + 8, pw, ph);
-  fill("#f7f1e4");
-  rect(px, py, pw, ph);
+  fill(40, 24, 12, 90);
+  rect(px + 8, py + 10, pw, ph);
+  paintBallot(window, px, py, pw, ph, scale, ballot);
+}
+
+// 在 g（主畫布或 createGraphics）上畫一張有紙質的選票。
+function paintBallot(g, px, py, pw, ph, scale, ballot) {
+  g.noStroke();
+  g.fill("#f3ead3");
+  g.rect(px, py, pw, ph);
+  // 紙纖維與雜點：用選票編號當亂數種子，同一張每次畫都一樣，不會閃。
+  let seed = 0;
+  for (const ch of String(ballot.id)) seed += ch.charCodeAt(0);
+  randomSeed(seed);
+  for (let i = 0; i < 240; i += 1) {
+    const x = px + random(pw);
+    const y = py + random(ph);
+    g.stroke(130, 98, 55, random(8, 24));
+    g.strokeWeight(0.7);
+    g.line(x, y, x + random(-7, 7), y + random(-3, 3));
+  }
+  g.noStroke();
+  for (let i = 0; i < 110; i += 1) {
+    g.fill(110, 80, 40, random(20, 70));
+    g.ellipse(px + random(pw), py + random(ph), random(0.6, 1.8));
+  }
+  g.noFill();
+  g.stroke(120, 90, 50, 30);
+  g.strokeWeight(10 * scale);
+  g.rect(px, py, pw, ph);
+  preloadBallotFont(ballot);
+  g.textFont(BALLOT_FONT);
   const map = { ox: px, oy: py, scale };
-  for (const op of ballot.drawings) drawOp(op, map);
+  for (const op of ballot.drawings) drawOp(op, map, g);
+}
+
+// 把一張選票畫成圖片網址，給「唱錯的選票」小視窗用。
+function ballotImage(ballot) {
+  const w = ballot.paper.w;
+  const h = ballot.paper.h;
+  const pg = createGraphics(w, h);
+  pg.pixelDensity(1);
+  paintBallot(pg, 0, 0, w, h, 1, ballot);
+  const url = pg.elt.toDataURL("image/png");
+  pg.remove();
+  return url;
 }
 
 function ink(hex, alpha) {
@@ -88,50 +143,55 @@ function ink(hex, alpha) {
   return c;
 }
 
-function drawOp(op, map) {
+function drawOp(op, map, g = window) {
+  // 印泥紅色：先疊一層淡淡暈開的粗線，再蓋上本體，邊緣就不像電腦畫的細線。
+  if (!op.bleed && (op.stroke === "#c4372f" || op.fill === "#c4372f")) {
+    drawOp({ ...op, bleed: true, alpha: (op.alpha ?? 255) * 0.35, weight: (op.weight || 1) * 1.5 }, map, g);
+    op = { ...op, bleed: true, alpha: (op.alpha ?? 255) * 0.85 };
+  }
   const x = map.ox + op.x * map.scale;
   const y = map.oy + op.y * map.scale;
   if (op.stroke) {
-    stroke(ink(op.stroke, op.alpha));
-    strokeWeight((op.weight || 1) * map.scale);
+    g.stroke(ink(op.stroke, op.alpha));
+    g.strokeWeight((op.weight || 1) * map.scale);
   } else {
-    noStroke();
+    g.noStroke();
   }
-  if (op.fill) fill(ink(op.fill, op.alpha));
-  else noFill();
+  if (op.fill) g.fill(ink(op.fill, op.alpha));
+  else g.noFill();
 
   if (op.op === "rect") {
     if (op.dash) drawingContext.setLineDash(op.dash.map((value) => value * map.scale));
-    rect(x, y, op.w * map.scale, op.h * map.scale);
+    g.rect(x, y, op.w * map.scale, op.h * map.scale);
     if (op.dash) drawingContext.setLineDash([]);
   } else if (op.op === "ellipse") {
-    ellipse(x, y, op.w * map.scale, op.h * map.scale);
+    g.ellipse(x, y, op.w * map.scale, op.h * map.scale);
   } else if (op.op === "line") {
-    line(
+    g.line(
       map.ox + op.x1 * map.scale,
       map.oy + op.y1 * map.scale,
       map.ox + op.x2 * map.scale,
       map.oy + op.y2 * map.scale
     );
   } else if (op.op === "arc") {
-    arc(x, y, op.w * map.scale, op.h * map.scale, op.start, op.stop, OPEN);
+    g.arc(x, y, op.w * map.scale, op.h * map.scale, op.start, op.stop, OPEN);
   } else if (op.op === "poly") {
-    beginShape();
+    g.beginShape();
     for (const point of op.points) {
-      vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
+      g.vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
     }
-    endShape(CLOSE);
+    g.endShape(CLOSE);
   } else if (op.op === "polyline") {
-    beginShape();
+    g.beginShape();
     for (const point of op.points) {
-      vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
+      g.vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
     }
-    endShape();
+    g.endShape();
   } else if (op.op === "text") {
-    noStroke();
-    textAlign(op.align === "center" ? CENTER : LEFT, CENTER);
-    textSize((op.size || 14) * map.scale);
-    text(op.text, x, y);
+    g.noStroke();
+    g.textAlign(op.align === "center" ? CENTER : LEFT, CENTER);
+    g.textSize((op.size || 14) * map.scale);
+    g.text(op.text, x, y);
   }
 }
 
@@ -208,6 +268,10 @@ function drawZheng(x, y, strokes, unit) {
 
 function bindUI() {
   document.getElementById("start-form").addEventListener("submit", startGame);
+  document.getElementById("wrong-btn").addEventListener("click", openWrong);
+  document.getElementById("wrong-close").addEventListener("click", () => {
+    document.getElementById("overlay-wrong").hidden = true;
+  });
   document.getElementById("again-btn").addEventListener("click", () => {
     window.location.reload();
   });
@@ -292,12 +356,45 @@ function acceptBallot(data) {
   if (data.counts) game.counts = data.counts;
   if (data.trust !== undefined) setTrust(data.trust);
   setProgress(data.index - 1, data.total);
-  setStatus("看清楚再唱。");
   renderControls();
+}
+
+function avatarSvg(p) {
+  const eye = (x) => `<circle cx="${x}" cy="52" r="2.6" fill="#2a241c"/>`;
+  const cap = p.cap
+    ? `<path d="M23 44 Q23 14 50 14 Q77 14 77 44 Z" fill="${p.cap}"/><rect x="40" y="40" width="50" height="6" rx="3" fill="${p.cap}"/>`
+    : `<path d="M24 48 Q22 14 50 15 Q78 14 76 48 Q66 30 50 30 Q34 30 24 48Z" fill="${p.hair}"/>`;
+  const bun = p.bun ? `<circle cx="50" cy="9" r="10" fill="${p.hair}"/>` : "";
+  const glasses = p.glasses
+    ? '<g fill="none" stroke="#3a2e22" stroke-width="2"><circle cx="40" cy="52" r="8"/><circle cx="60" cy="52" r="8"/><line x1="48" y1="52" x2="52" y2="52"/></g>'
+    : "";
+  const mustache = p.mustache ? `<path d="M40 63 Q50 58 60 63 Q50 66 40 63Z" fill="${p.hair}"/>` : "";
+  const badge = p.badge ? '<rect x="58" y="92" width="16" height="11" fill="#fff" stroke="#2a241c"/><line x1="58" y1="80" x2="64" y2="92" stroke="#c4372f" stroke-width="2"/>' : "";
+  return `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+    <path d="M8 120 Q8 82 50 82 Q92 82 92 120Z" fill="${p.shirt}"/>
+    <rect x="43" y="70" width="14" height="14" fill="${p.skin}"/>
+    ${bun}
+    <ellipse cx="50" cy="50" rx="26" ry="29" fill="${p.skin}"/>
+    ${cap}${eye(40)}${eye(60)}${glasses}${mustache}
+    <path d="M40 70 Q50 ${p.smile ? 77 : 63} 60 70" fill="none" stroke="#7a3a2a" stroke-width="2.4" stroke-linecap="round"/>
+    ${badge}</svg>`;
+}
+
+const PEOPLE = {
+  "observer-challenge": { skin: "#e3b88f", hair: "#d9d9d9", cap: "#3b6e8f", shirt: "#6c7a5a", glasses: true, mustache: true },
+  "coworker-stack": { skin: "#f0c9a4", hair: "#2b2118", shirt: "#2f7d6b", badge: true, smile: true },
+  "stamp-argument": { skin: "#e8b690", hair: "#cfcfcf", shirt: "#a8505a", bun: true, glasses: true },
+};
+
+function showAvatar(eventId) {
+  const svg = avatarSvg(PEOPLE[eventId] || PEOPLE["coworker-stack"]);
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  document.getElementById("event-avatar").replaceChildren(doc.documentElement);
 }
 
 function showEvent(event) {
   game.mode = "event";
+  showAvatar(event.id);
   document.getElementById("event-title").textContent = event.title;
   document.getElementById("event-text").textContent = event.text;
   document.getElementById("event-reply").textContent = "";
@@ -311,7 +408,6 @@ function showEvent(event) {
     box.appendChild(button);
   }
   document.getElementById("overlay-event").hidden = false;
-  setStatus("先處理現場狀況。");
   renderControls();
 }
 
@@ -359,15 +455,39 @@ function showResult(result) {
       errorList.appendChild(item);
     }
   }
+  game.wrongBallots = result.wrongBallots || [];
+  document.getElementById("wrong-btn").disabled = wrong === 0;
   fillCompare(result.called, result.official);
   renderLeaders(result.leaderboard, "result-leaders");
   document.getElementById("overlay-result").hidden = false;
   setProgress(result.total, result.total);
-  setStatus("結算完成。");
   renderControls();
 }
 
 // 黑板對照：你唱的和實際不同的那一列標紅，並顯示差幾張。
+const CHOICE_NAMES = { 1: "1號 沈小圓", 2: "2號 蔣小叉", 3: "3號 唐小角", invalid: "無效票" };
+
+function openWrong() {
+  const list = document.getElementById("wrong-list");
+  list.replaceChildren();
+  for (const item of game.wrongBallots || []) {
+    const figure = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = ballotImage(item.ballot);
+    img.alt = "唱錯的選票";
+    const caption = document.createElement("figcaption");
+    caption.textContent = `你唱：${CHOICE_NAMES[item.called]}　正解：${CHOICE_NAMES[item.expected]}${item.rule ? `（${item.rule}）` : ""}`;
+    figure.append(img, caption);
+    list.appendChild(figure);
+  }
+  if (!list.children.length) {
+    const note = document.createElement("p");
+    note.textContent = "沒有收到唱錯的選票資料。請確認 routes/api.js 已換成新版，並重新啟動伺服器（npm start）。";
+    list.appendChild(note);
+  }
+  document.getElementById("overlay-wrong").hidden = false;
+}
+
 function fillCompare(called, official) {
   const body = document.getElementById("compare-body");
   body.replaceChildren();
@@ -418,8 +538,15 @@ function setTrust(value) {
   else fill.style.background = "#a33b32";
 }
 
+let toastTimer = null;
+
+// 下方不再常駐顯示狀態，只有連線出錯這類訊息會短暫浮出。
 function setStatus(text) {
-  document.getElementById("status").textContent = text;
+  const node = document.getElementById("status");
+  node.textContent = text;
+  node.parentElement.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.parentElement.classList.remove("show"), 3000);
 }
 
 function percent(rate) {

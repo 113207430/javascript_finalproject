@@ -4,7 +4,7 @@ import express from "express";
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import { judgeBallot, summarize, CHOICES } from "../lib/judge.js";
+import { judgeBallot, summarize, CHOICES, RULE_LABELS } from "../lib/judge.js";
 import { createDeck, toPublicBallot } from "../lib/ballots.js";
 import { narrateEvent } from "../lib/llm.js";
 import {
@@ -90,6 +90,17 @@ async function finishSession(session) {
   summary.name = session.name;
   summary.official = official;
   summary.called = { ...session.counts };
+  // 結算才公開：唱錯的那幾張選票、你唱的、正解、判定原因。
+  summary.wrongBallots = [];
+  session.calls.forEach((call, i) => {
+    if (call.finalChoice === call.expected) return;
+    summary.wrongBallots.push({
+      ballot: toPublicBallot(session.ballots[i]),
+      called: call.finalChoice,
+      expected: call.expected,
+      rule: RULE_LABELS[call.rule] || "",
+    });
+  });
   try {
     summary.leaderboard = await saveScore({
       name: session.name,
