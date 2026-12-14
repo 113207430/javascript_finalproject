@@ -81,12 +81,12 @@
     "at": "2026-12-12T15:33:05.433Z"
   },
   {
-    "name": "陳歆歆",
-    "accuracy": 0.875,
-    "firstTryRate": 0.875,
+    "name": "ㄎ",
+    "accuracy": 0.9,
+    "firstTryRate": 0.9,
     "corrections": 0,
-    "avgSeconds": 3.3,
-    "trust": 94,
-    "at": "2026-12-07T05:20:46.023Z"
+    "avgSeconds": 3.4,
+    "trust": 76,
+    "at": "2026-12-14T07:56:27.040Z"
   }
 ]
