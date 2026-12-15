@@ -259,12 +259,15 @@ function drawZheng(x, y, strokes, unit) {
 }
 
 function bindUI() {
+  document.getElementById("intro-start-btn")
+    .addEventListener("click", playIntro);
   document.getElementById("start-form").addEventListener("submit", startGame);
   document.getElementById("wrong-btn").addEventListener("click", openWrong);
   document.getElementById("wrong-close").addEventListener("click", () => {
     document.getElementById("overlay-wrong").hidden = true;
   });
   document.getElementById("again-btn").addEventListener("click", () => {
+    sessionStorage.setItem("skipIntro", "true");
     window.location.reload();
   });
   const choiceButtons = document.querySelectorAll("[data-choice]");
@@ -578,27 +581,69 @@ async function loadLeaders() {
     const list = await response.json();
     renderLeaders(list, "start-leaders");
   } catch (error) {
+    console.error("排行榜載入失敗：", error);
     renderLeaders([], "start-leaders");
   }
 }
 
 function renderLeaders(list, elementId) {
-  const ol = document.getElementById(elementId);
-  ol.replaceChildren();
+  const tbody = document.getElementById(elementId);
+  tbody.replaceChildren();
+
   if (!list || list.length === 0) {
-    const item = document.createElement("li");
-    item.textContent = "還沒有紀錄";
-    ol.appendChild(item);
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+
+    td.colSpan = 6;
+    td.textContent = "還沒有紀錄";
+
+    tr.appendChild(td);
+    tbody.appendChild(tr);
     return;
   }
-  for (const row of list) {
-    const item = document.createElement("li");
+
+  const medals = ["🥇", "🥈", "🥉"];
+
+  list.forEach((row, index) => {
+    const tr = document.createElement("tr");
     const seconds = Number(row.avgSeconds || 0).toFixed(1);
-    const who = document.createElement("strong");
-    who.textContent = row.name;
-    const detail = document.createElement("span");
-    detail.textContent = `良率 ${percent(row.accuracy)} · 信任 ${row.trust} · 平均 ${seconds} 秒`;
-    item.append(who, detail);
-    ol.appendChild(item);
-  }
+
+    const values = [
+      medals[index] || "",
+      index + 1,
+      row.name,
+      percent(row.accuracy),
+      row.trust,
+      `${seconds} 秒`
+    ];
+
+    values.forEach((value) => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+}
+function playIntro() {
+  const video = document.getElementById("intro-video");
+  const button = document.getElementById("intro-start-btn");
+  const overlay = document.getElementById("overlay-intro");
+
+  button.style.display = "none";
+  video.currentTime = 0;
+
+  video.onended = () => {
+    overlay.classList.add("fade-out");
+
+    setTimeout(() => {
+      overlay.style.display = "none";
+    }, 800);
+  };
+
+  video.play().catch((error) => {
+    console.error("影片播放失敗：", error);
+    button.style.display = "";
+  });
 }
