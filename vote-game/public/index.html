@@ -343,7 +343,67 @@
       .decide-title { grid-column: 1 / -1; }
       .stats3 { grid-template-columns: 1fr; }
     }
+
+    #overlay-intro {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #76563A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.8s ease;
+    }
+    #overlay-intro.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #intro-container {
+      position: relative;
+    }
+
+    #intro-video {
+      display: block;
+      max-width: 100vw;
+      max-height: 100vh;
+      width: auto;
+      height: auto;
+    }
+    
+    #intro-start-btn {
+  position: absolute;
+  left: 53%;
+  top: 91%;
+  transform: translate(-50%, -50%);
+  width: 27%;
+  height: 10%;
+  min-height: 0;
+  padding: 0;
+  background: rgba(246, 240, 228, 0.12);
+  border: none;
+  color: #f6f0e4;
+  font-size: clamp(12px, 1.8vw, 24px);
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+    #intro-start-btn:hover:not(:disabled) {
+      background: rgba(246, 240, 228, 0.3);
+    }
+
+    html.skip-intro #overlay-intro {
+      display: none;
+    }
   </style>
+  <script>
+  if (sessionStorage.getItem("skipIntro") === "true") {
+    document.documentElement.classList.add("skip-intro");
+    sessionStorage.removeItem("skipIntro");
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
@@ -382,7 +442,20 @@
     <span>本張 <strong id="timer">0.0</strong> 秒</span>
     <p id="status">輸入名字後開始。鍵盤可用 1、2、3、0，按下就直接唱下一張。</p>
   </footer>
-
+  <section id="overlay-intro">
+    <div id="intro-container">
+      <video
+        id="intro-video"
+        src="assets/intro.mp4"
+        preload="auto"
+        muted
+        playsinline>
+      </video>
+      <button id="intro-start-btn" type="button">
+        開始遊戲
+      </button>
+    </div>
+  </section>
   <section class="overlay" id="overlay-start">
     <div class="panel">
       <h2>上崗</h2>

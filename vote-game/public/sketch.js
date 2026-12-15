@@ -259,12 +259,15 @@ function drawZheng(x, y, strokes, unit) {
 }
 
 function bindUI() {
+  document.getElementById("intro-start-btn")
+    .addEventListener("click", playIntro);
   document.getElementById("start-form").addEventListener("submit", startGame);
   document.getElementById("wrong-btn").addEventListener("click", openWrong);
   document.getElementById("wrong-close").addEventListener("click", () => {
     document.getElementById("overlay-wrong").hidden = true;
   });
   document.getElementById("again-btn").addEventListener("click", () => {
+    sessionStorage.setItem("skipIntro", "true");
     window.location.reload();
   });
   const choiceButtons = document.querySelectorAll("[data-choice]");
@@ -601,4 +604,25 @@ function renderLeaders(list, elementId) {
     item.append(who, detail);
     ol.appendChild(item);
   }
+}
+function playIntro() {
+  const video = document.getElementById("intro-video");
+  const button = document.getElementById("intro-start-btn");
+  const overlay = document.getElementById("overlay-intro");
+
+  button.style.display = "none";
+  video.currentTime = 0;
+
+  video.onended = () => {
+    overlay.classList.add("fade-out");
+
+    setTimeout(() => {
+      overlay.style.display = "none";
+    }, 800);
+  };
+
+  video.play().catch((error) => {
+    console.error("影片播放失敗：", error);
+    button.style.display = "";
+  });
 }
