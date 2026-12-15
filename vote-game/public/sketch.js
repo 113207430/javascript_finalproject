@@ -581,29 +581,50 @@ async function loadLeaders() {
     const list = await response.json();
     renderLeaders(list, "start-leaders");
   } catch (error) {
+    console.error("排行榜載入失敗：", error);
     renderLeaders([], "start-leaders");
   }
 }
 
 function renderLeaders(list, elementId) {
-  const ol = document.getElementById(elementId);
-  ol.replaceChildren();
+  const tbody = document.getElementById(elementId);
+  tbody.replaceChildren();
+
   if (!list || list.length === 0) {
-    const item = document.createElement("li");
-    item.textContent = "還沒有紀錄";
-    ol.appendChild(item);
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+
+    td.colSpan = 6;
+    td.textContent = "還沒有紀錄";
+
+    tr.appendChild(td);
+    tbody.appendChild(tr);
     return;
   }
-  for (const row of list) {
-    const item = document.createElement("li");
+
+  const medals = ["🥇", "🥈", "🥉"];
+
+  list.forEach((row, index) => {
+    const tr = document.createElement("tr");
     const seconds = Number(row.avgSeconds || 0).toFixed(1);
-    const who = document.createElement("strong");
-    who.textContent = row.name;
-    const detail = document.createElement("span");
-    detail.textContent = `良率 ${percent(row.accuracy)} · 信任 ${row.trust} · 平均 ${seconds} 秒`;
-    item.append(who, detail);
-    ol.appendChild(item);
-  }
+
+    const values = [
+      medals[index] || "",
+      index + 1,
+      row.name,
+      percent(row.accuracy),
+      row.trust,
+      `${seconds} 秒`
+    ];
+
+    values.forEach((value) => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
 }
 function playIntro() {
   const video = document.getElementById("intro-video");
