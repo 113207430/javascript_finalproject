@@ -138,10 +138,13 @@ function spawnDanmaku() {
   const message = random(DANMAKU_MESSAGES);
   const size = random(17, 25);
   const style = random(DANMAKU_STYLES);
+  const bold = random() < 0.55;
+  push();
   textFont(UI_FONT);
   textSize(size);
-  textStyle(random() < 0.55 ? BOLD : NORMAL);
+  textStyle(bold ? BOLD : NORMAL);
   const w = textWidth(message) + 22;
+  pop();
   const h = size + 16;
   game.danmaku.push({
     message,
@@ -151,7 +154,7 @@ function spawnDanmaku() {
     h,
     size,
     speed: random(90, 175),
-    bold: random() < 0.55,
+    bold,
     style,
   });
 }
@@ -281,6 +284,7 @@ function drawOp(op, map, g = window) {
     g.endShape();
   } else if (op.op === "text") {
     g.noStroke();
+    g.textStyle(op.bold ? BOLD : NORMAL);
     g.textAlign(op.align === "center" ? CENTER : LEFT, CENTER);
     g.textSize((op.size || 14) * map.scale);
     g.text(op.text, x, y);
@@ -468,53 +472,24 @@ function acceptBallot(data) {
 }
 
 function avatarSvg(p) {
-  const headwear = p.cap
-    ? `<path d="M22 44 Q20 17 48 15 Q76 12 79 42 Q66 33 49 32 Q33 32 22 44Z" fill="url(#hair)"/><path d="M18 38 Q48 26 82 35 Q88 37 84 42 Q50 34 19 46Z" fill="url(#accent)" stroke="#75472b" stroke-width="1.5"/><path d="M29 36 Q53 29 74 35" fill="none" stroke="#fff2d6" stroke-opacity=".42" stroke-width="2" stroke-linecap="round"/>`
-    : `<path d="M22 47 Q18 18 42 17 Q48 7 61 14 Q82 18 78 46 Q72 35 64 32 Q53 26 44 31 Q32 35 22 47Z" fill="url(#hair)" stroke="#573c2b" stroke-width="1.5"/><path d="M27 29 Q36 19 45 20 M58 18 Q72 20 74 31" fill="none" stroke="#fff1dc" stroke-opacity=".36" stroke-width="3" stroke-linecap="round"/>`;
-  const bun = p.bun ? `<circle cx="50" cy="12" r="12" fill="url(#hair)" stroke="#573c2b" stroke-width="1.5"/><path d="M44 8 Q50 3 56 8" fill="none" stroke="#f5dfc4" stroke-opacity=".55" stroke-width="2.5" stroke-linecap="round"/>` : "";
+  const eye = (x) => `<circle cx="${x}" cy="52" r="2.6" fill="#2a241c"/>`;
+  const cap = p.cap
+    ? `<path d="M23 44 Q23 14 50 14 Q77 14 77 44 Z" fill="${p.cap}"/><rect x="40" y="40" width="50" height="6" rx="3" fill="${p.cap}"/>`
+    : `<path d="M24 48 Q22 14 50 15 Q78 14 76 48 Q66 30 50 30 Q34 30 24 48Z" fill="${p.hair}"/>`;
+  const bun = p.bun ? `<circle cx="50" cy="9" r="10" fill="${p.hair}"/>` : "";
   const glasses = p.glasses
-    ? '<g fill="none" stroke="#49382e" stroke-width="2.6"><path d="M30 46 Q30 41 35 41 H43 Q47 42 47 47 V51 Q46 57 40 57 H36 Q30 55 30 50Z"/><path d="M53 47 Q53 42 58 41 H66 Q71 42 71 47 V51 Q70 56 65 57 H59 Q53 55 53 50Z"/><path d="M47 46 Q50 44 53 46"/><path d="M30 45 L26 43 M71 45 L75 43"/></g>'
+    ? '<g fill="none" stroke="#3a2e22" stroke-width="2"><circle cx="40" cy="52" r="8"/><circle cx="60" cy="52" r="8"/><line x1="48" y1="52" x2="52" y2="52"/></g>'
     : "";
-  const mustache = p.mustache ? '<path d="M39 66 Q43 61 49 64 Q50 65 51 64 Q58 61 62 66 Q59 73 51 70 Q50 69 49 70 Q42 73 39 66Z" fill="url(#hair)" stroke="#604333" stroke-width="1"/>' : "";
-  const badge = p.badge ? '<path d="M59 97 L74 93 L74 108 L59 111Z" fill="#fff5de" stroke="#49382e" stroke-width="1.5"/><path d="M60 99 L72 96" stroke="#d58b61" stroke-width="2"/>' : "";
-  const smile = p.smile
-    ? '<path d="M41 70 Q50 78 60 69 Q58 79 50 80 Q43 78 41 70Z" fill="#a95850" stroke="#7b3934" stroke-width="1.4"/><path d="M44 71 Q50 75 58 70" fill="none" stroke="#f9d1be" stroke-width="2" stroke-linecap="round"/>'
-    : '<path d="M42 72 Q50 69 59 72 Q51 78 43 74Z" fill="#99534a" stroke="#743a34" stroke-width="1.3"/>';
-  return `<svg viewBox="0 0 100 126" role="img" aria-label="黏土風格民眾頭像" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="skin" x1=".2" y1=".1" x2=".84" y2=".9"><stop stop-color="#fff0d6"/><stop offset=".38" stop-color="${p.skin}"/><stop offset=".76" stop-color="${p.skin}"/><stop offset="1" stop-color="#a56a4c"/></linearGradient>
-      <linearGradient id="hair" x1=".2" y1=".1" x2=".82" y2=".9"><stop stop-color="#fff0dc" stop-opacity=".8"/><stop offset=".2" stop-color="${p.hair}"/><stop offset=".7" stop-color="${p.hair}"/><stop offset="1" stop-color="#39291f"/></linearGradient>
-      <linearGradient id="shirt" x1=".1" y1=".1" x2=".9" y2=".9"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".35" stop-color="${p.shirt}"/><stop offset="1" stop-color="#26352d"/></linearGradient>
-      <linearGradient id="accent" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0d2" stop-opacity=".55"/><stop offset=".45" stop-color="${p.cap || p.shirt}"/><stop offset="1" stop-color="#26352d" stop-opacity=".35"/></linearGradient>
-      <radialGradient id="cheek"><stop stop-color="#d97668" stop-opacity=".32"/><stop offset="1" stop-color="#d97668" stop-opacity="0"/></radialGradient>
-      <filter id="clay-sculpt" x="-20%" y="-15%" width="140%" height="145%">
-        <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="2" seed="6" result="grain"/>
-        <feColorMatrix in="grain" type="saturate" values="0" result="mono"/>
-        <feComponentTransfer in="mono" result="fine-grain"><feFuncA type="table" tableValues="0 .13"/></feComponentTransfer>
-        <feBlend in="SourceGraphic" in2="fine-grain" mode="soft-light" result="textured"/>
-        <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="blur"/>
-        <feOffset in="blur" dx="1" dy="3" result="offset"/>
-        <feFlood flood-color="#342117" flood-opacity=".3" result="shade"/>
-        <feComposite in="shade" in2="offset" operator="in" result="shadow"/>
-        <feMerge><feMergeNode in="shadow"/><feMergeNode in="textured"/></feMerge>
-      </filter>
-    </defs>
-    <g filter="url(#clay-sculpt)">
-      <path d="M8 126 Q8 96 24 91 Q36 85 43 83 L57 83 Q65 86 77 91 Q93 97 93 126Z" fill="url(#shirt)" stroke="#44352b" stroke-opacity=".46" stroke-width="1.5"/>
-      <path d="M42 77 Q44 73 43 68 L58 67 Q57 77 61 84 Q51 93 40 84Z" fill="url(#skin)" stroke="#9b6549" stroke-opacity=".35" stroke-width="1"/>
-      <ellipse cx="23" cy="51" rx="8" ry="12" fill="url(#skin)" stroke="#9b6549" stroke-width="1.2"/>
-      <ellipse cx="77" cy="51" rx="8" ry="12" fill="url(#skin)" stroke="#9b6549" stroke-width="1.2"/>
-      <path d="M22 42 Q21 23 34 18 Q48 11 63 17 Q79 22 78 43 Q78 58 72 69 Q65 82 51 85 Q36 82 29 70 Q22 59 22 42Z" fill="url(#skin)" stroke="#925f45" stroke-width="1.5"/>
-      <ellipse cx="38" cy="61" rx="13" ry="8" fill="url(#cheek)"/><ellipse cx="63" cy="61" rx="13" ry="8" fill="url(#cheek)"/>
-      <path d="M35 48 Q40 44 45 48" fill="none" stroke="#694735" stroke-width="2.2" stroke-linecap="round"/><path d="M56 48 Q62 44 67 48" fill="none" stroke="#694735" stroke-width="2.2" stroke-linecap="round"/>
-      <ellipse cx="40" cy="53" rx="3.4" ry="4.2" fill="#fff4df"/><ellipse cx="62" cy="53" rx="3.4" ry="4.2" fill="#fff4df"/>
-      <circle cx="41" cy="54" r="2.1" fill="#34291f"/><circle cx="61" cy="54" r="2.1" fill="#34291f"/><circle cx="41.6" cy="53.3" r=".8" fill="#fff"/><circle cx="61.6" cy="53.3" r=".8" fill="#fff"/>
-      <path d="M51 53 Q47 62 48 65 Q51 68 55 65" fill="url(#skin)" stroke="#a56e50" stroke-width="1.2" stroke-linecap="round"/>
-      <path d="M30 57 Q33 62 35 59 M67 59 Q69 62 72 57" fill="none" stroke="#fff0d8" stroke-opacity=".65" stroke-width="1.5" stroke-linecap="round"/>
-      ${smile}${mustache}${headwear}${bun}${glasses}${badge}
-      <path d="M26 40 Q29 29 38 25 M64 24 Q74 29 75 39" fill="none" stroke="#fff2df" stroke-opacity=".34" stroke-width="2.5" stroke-linecap="round"/>
-    </g>
-  </svg>`;
+  const mustache = p.mustache ? `<path d="M40 63 Q50 58 60 63 Q50 66 40 63Z" fill="${p.hair}"/>` : "";
+  const badge = p.badge ? '<rect x="58" y="92" width="16" height="11" fill="#fff" stroke="#2a241c"/><line x1="58" y1="80" x2="64" y2="92" stroke="#c4372f" stroke-width="2"/>' : "";
+  return `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+    <path d="M8 120 Q8 82 50 82 Q92 82 92 120Z" fill="${p.shirt}"/>
+    <rect x="43" y="70" width="14" height="14" fill="${p.skin}"/>
+    ${bun}
+    <ellipse cx="50" cy="50" rx="26" ry="29" fill="${p.skin}"/>
+    ${cap}${eye(40)}${eye(60)}${glasses}${mustache}
+    <path d="M40 70 Q50 ${p.smile ? 77 : 63} 60 70" fill="none" stroke="#7a3a2a" stroke-width="2.4" stroke-linecap="round"/>
+    ${badge}</svg>`;
 }
 
 const PEOPLE = {

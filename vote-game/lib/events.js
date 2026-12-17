@@ -34,6 +34,7 @@ export const EVENTS = [
     id: "coworker-stack",
     title: "同事整票",
     text: "有民眾提醒剛才檢票管理員把剛從票匭拿出來的一疊選票在手上分類整理",
+    narrate: false,
     choices: [
       {
         id: "check",
