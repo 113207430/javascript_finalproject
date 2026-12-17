@@ -1,5 +1,14 @@
 [
   {
+    "name": "ㄢ",
+    "accuracy": 0.95,
+    "firstTryRate": 0.95,
+    "corrections": 0,
+    "avgSeconds": 1.9,
+    "trust": 94,
+    "at": "2026-12-17T12:04:35.884Z"
+  },
+  {
     "name": "77",
     "accuracy": 0.9375,
     "firstTryRate": 0.9375,
@@ -63,6 +72,15 @@
     "at": "2026-12-12T16:12:14.842Z"
   },
   {
+    "name": "0",
+    "accuracy": 0.9,
+    "firstTryRate": 0.9,
+    "corrections": 0,
+    "avgSeconds": 2.5,
+    "trust": 94,
+    "at": "2026-12-17T11:31:55.575Z"
+  },
+  {
     "name": "1",
     "accuracy": 0.9,
     "firstTryRate": 0.9,
@@ -70,23 +88,5 @@
     "avgSeconds": 5.5,
     "trust": 94,
     "at": "2026-12-14T05:20:26.081Z"
-  },
-  {
-    "name": "7",
-    "accuracy": 0.9,
-    "firstTryRate": 0.9,
-    "corrections": 0,
-    "avgSeconds": 3.4,
-    "trust": 82,
-    "at": "2026-12-12T15:33:05.433Z"
-  },
-  {
-    "name": "ㄎ",
-    "accuracy": 0.9,
-    "firstTryRate": 0.9,
-    "corrections": 0,
-    "avgSeconds": 3.4,
-    "trust": 76,
-    "at": "2026-12-14T07:56:27.040Z"
   }
 ]

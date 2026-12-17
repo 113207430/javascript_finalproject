@@ -161,13 +161,42 @@
     footer span { display: none; }
 
     .event-row { display: flex; gap: 14px; align-items: flex-start; }
-    #event-avatar svg { width: 96px; height: auto; display: block; }
+    #event-avatar { flex: 0 0 112px; }
+    #event-avatar svg { width: 112px; height: auto; display: block; overflow: visible; }
+    .event-panel {
+      position: relative;
+      isolation: isolate;
+      overflow: auto;
+      border: 5px solid #4a3020;
+      border-radius: 20px 16px 24px 18px;
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(ellipse at 18% 0%, rgba(255, 255, 255, 0.7), transparent 48%),
+        repeating-linear-gradient(117deg, rgba(80, 52, 33, 0.018) 0 1px, transparent 1px 7px);
+      box-shadow: 8px 9px 0 #362319, inset 2px 3px 0 rgba(255, 255, 255, 0.48), inset -3px -4px 8px rgba(74, 48, 32, 0.12);
+    }
+    .event-panel::after {
+      position: absolute;
+      z-index: -1;
+      inset: 5px;
+      border: 1px solid rgba(115, 82, 55, 0.13);
+      border-radius: 14px 12px 18px 13px;
+      content: "";
+      pointer-events: none;
+      box-shadow: inset 0 0 14px rgba(74, 48, 32, 0.06);
+    }
     .bubble {
+      position: relative;
       flex: 1;
-      padding: 4px 14px;
-      background: #fffdf8;
-      border: 2px solid var(--line);
-      border-radius: 12px;
+      min-width: 0;
+      padding: 10px 16px;
+      background-color: #fffdf8;
+      background-image:
+        radial-gradient(ellipse at 15% 0%, rgba(255, 255, 255, 0.96), transparent 56%),
+        repeating-linear-gradient(123deg, rgba(86, 59, 39, 0.022) 0 1px, transparent 1px 8px);
+      border: 2px solid #78614b;
+      border-radius: 20px 16px 22px 17px;
+      box-shadow: 2px 3px 0 #c6b39a, inset 2px 3px 6px rgba(255, 255, 255, 0.9), inset -3px -4px 8px rgba(87, 61, 41, 0.1);
     }
     .stat-btn { background: #ece3d1; border: 2px dashed #8a6a48; text-align: center; font-size: 13px; color: #6d5c4b; }
     .stat-btn strong { display: block; font-size: 24px; color: var(--ink); }
@@ -204,6 +233,22 @@
       border: 4px solid var(--line);
       box-shadow: 8px 8px 0 var(--line);
     }
+
+    .panel.guide {
+      width: min(760px, 100%);
+      max-height: min(90vh, 860px);
+    }
+
+    .guide-page[hidden] { display: none; }
+    .guide-page h2 { margin: 0 0 12px; font-size: 28px; }
+    .guide-page p { line-height: 1.7; }
+    .guide-step { margin: 0 0 14px; color: #6d5c4b; font-size: 14px; }
+    .guide-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .guide-actions button { flex: 1; }
+    .guide-duty-list { padding-left: 1.4em; line-height: 1.8; }
+    .rule-group { padding: 12px; border-radius: 4px; }
+    .rule-group.valid { background: #e2efdf; }
+    .rule-group.invalid { background: #f5dfda; }
 
     .panel h2 {
       margin: 0 0 8px;
@@ -398,23 +443,6 @@
       display: none;
     }
 
-    #ballot-rules {
-      margin: 16px 0;
-      border: 1px solid #b9a68d;
-      border-radius: 4px;
-      padding: 12px;
-    }
-
-    #ballot-rules > summary {
-      font-size: 18px;
-      font-weight: 700;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    #ballot-rules[open] > summary {
-      margin-bottom: 12px;
-    }
     .rule-example {
       display: block;
       width: 100%;
@@ -568,91 +596,94 @@
     </div>
   </section>
   <section class="overlay" id="overlay-start">
-    <div class="panel">
-      <h1>你現在是開票人員</h1>
-      <p>票匭一次抽出一張，請判斷是1號、2號、3號或無效票，唱票結果會在黑板上用正字記錄。</p>
-      <details id="ballot-rules" open>
-      <summary>選票判斷說明</summary>
-      <div class="rules">
-        <div>
-          <strong>有效票</strong>
-          <ul>
-            <li>
-              使用選舉委員會製備的圈選工具，且能辨識候選人
-              <img class="rule-example" src="assets/rules/valid-01.png" alt="正常圈選">
-            </li>
-            <li>
-              圈印部分印出、壓到格線或共用空間，但仍能辨識對象
-              <img class="rule-example" src="assets/rules/valid-02.png" alt="圈印壓線">
-            </li>
-            <li>
-              同一候選人重複圈選，或可辨識的摺票反印痕跡
-              <img class="rule-example" src="assets/rules/valid-03.png" alt="重複圈選">
-            </li>
-            <li>
-              非指印印泥痕跡，且仍能辨識圈選對象
-              <img class="rule-example" src="assets/rules/valid-04.png" alt="印泥痕跡">
-            </li>
-          </ul>
+    <div class="panel guide">
+      <section class="guide-page" data-guide-page="overview">
+        <p class="guide-step">選務人員講習 · 1 / 4</p>
+        <h2>遊戲說明</h2>
+        <p>歡迎成為第67屆市長選舉選務人員</p>
+        <p>票匭一次抽出一張，請判斷是1號、2號、3號或無效票，唱票結果會在黑板上用正字記錄。</p>
+        <div class="guide-actions">
+          <button type="button" id="guide-next-overview">參與選務人員講習</button>
         </div>
+      </section>
 
-        <div>
-          <strong>無效票</strong>
-          <ul>
-            <li>
-              非選舉委員會製發的選票，或未使用指定圈選工具
-              <img class="rule-example" src="assets/rules/invalid-01.png" alt="非指定圈選工具">
-            </li>
-            <li>
-              圈選兩位以上，或圈印位置無法辨識對象
-              <img class="rule-example" src="assets/rules/invalid-02.png" alt="圈選兩位以上">
-            </li>
-            <li>
-              圈選後塗改，或加入簽名、印章、指印、文字或符號
-              <img class="rule-example" src="assets/rules/invalid-03.png" alt="選票塗改或額外記號">
-            </li>
-            <li>
-              選票撕破致不完整，或污損到無法辨識
-              <img class="rule-example" src="assets/rules/invalid-04.png" alt="破損選票">
-            </li>
-            <li>
-              完全空白
-              <img class="rule-example" src="assets/rules/invalid-05.png" alt="空白選票">
-            </li>
-          </ul>
+      <section class="guide-page" data-guide-page="duties" hidden>
+        <p class="guide-step">選務人員講習 · 2 / 4</p>
+        <h2>歡迎來到第6677號投開票所</h2>
+        <p>您被分配到的工作是唱票管理員</p>
+        <strong>唱票管理員職務：</strong>
+        <ol class="guide-duty-list">
+          <li>選舉之唱票，應高舉選舉票，並將選舉票正面向參觀民眾展示，逐張將選舉票中所圈候選人之號次、姓名，用國語高聲唱出「○號○○○1 票」，唱票之快慢，以達到記票與唱呼之配合為度。2 組同時開票，應唱出「市長（或縣長或鄉長或鎮長或區長或村長或里長）○號○○○1 票」</li>
+          <li>唱完票後將選舉票、公投票交與整票計票員。選舉同額競選時，其開票亦應逐張唱名開票。選舉票、公投票有無效情事時，應即交由主任管理員會同主任監察員當場認定後唱票。</li>
+        </ol>
+        <div class="guide-actions">
+          <button type="button" id="guide-back-duties">上一頁</button>
+          <button type="button" id="guide-next-duties">下一頁</button>
         </div>
-      </div>
-      <p class="note">判例依中選會《115年地方公職人員選舉及全國性公民投票投開票所工作人員手冊》附錄九整理；特殊案例仍須由選務人員依法認定。模擬票與判定情境僅供遊戲練習。過程中若有人插話，你的回應只影響現場信任度，不會改掉已經上黑板的票。</p>
-      </details>
-      <script>
-        if (document.documentElement.classList.contains("skip-intro")) {
-          document.getElementById("ballot-rules").removeAttribute("open");
-        }
-      </script>
-      <form id="start-form">
-        <label for="player-name">唱票員姓名</label>
-        <input id="player-name" maxlength="12" required placeholder="最多 12 字">
-        <button type="submit">開始唱票</button>
-      </form>
-      <h3 class="leaderboard-title">排行榜</h3>
-      <table class="leaderboard-table">
-        <thead>
-          <tr>
-            <th></th>
-            <th>名次</th>
-            <th>姓名</th>
-            <th>良率</th>
-            <th>信任度</th>
-            <th>平均秒數</th>
-          </tr>
-        </thead>
-        <tbody id="start-leaders"></tbody>
-      </table>
+      </section>
+
+      <section class="guide-page" data-guide-page="rules" hidden>
+        <p class="guide-step">選務人員講習 · 3 / 4</p>
+        <h2>有效票及無效票說明</h2>
+        <div class="rules">
+          <section class="rule-group valid">
+            <strong>有效票</strong>
+            <ul>
+              <li>使用選舉委員會製備的圈選工具，且能辨識候選人<img class="rule-example" src="assets/rules/valid-01.png" alt="正常圈選"></li>
+              <li>圈印部分印出、壓到格線或共用空間，但仍能辨識對象<img class="rule-example" src="assets/rules/valid-02.png" alt="圈印壓線"></li>
+              <li>同一候選人重複圈選，或可辨識的摺票反印痕跡<img class="rule-example" src="assets/rules/valid-03.png" alt="重複圈選"></li>
+              <li>非指印印泥痕跡，且仍能辨識圈選對象<img class="rule-example" src="assets/rules/valid-04.png" alt="印泥痕跡"></li>
+            </ul>
+          </section>
+          <section class="rule-group invalid">
+            <strong>無效票</strong>
+            <ul>
+              <li>非選舉委員會製發的選票，或未使用指定圈選工具<img class="rule-example" src="assets/rules/invalid-01.png" alt="非指定圈選工具"></li>
+              <li>圈選兩位以上，或圈印位置無法辨識對象<img class="rule-example" src="assets/rules/invalid-02.png" alt="圈選兩位以上"></li>
+              <li>圈選後塗改，或加入簽名、印章、指印、文字或符號<img class="rule-example" src="assets/rules/invalid-03.png" alt="選票塗改或額外記號"></li>
+              <li>選票撕破致不完整，或污損到無法辨識<img class="rule-example" src="assets/rules/invalid-04.png" alt="破損選票"></li>
+              <li>完全空白<img class="rule-example" src="assets/rules/invalid-05.png" alt="空白選票"></li>
+            </ul>
+          </section>
+        </div>
+        <p class="note">判例依中選會《115年地方公職人員選舉及全國性公民投票投開票所工作人員手冊》附錄九整理；特殊案例仍須由選務人員依法認定。模擬票與判定情境僅供遊戲練習。過程中若有人插話，你的回應只影響現場信任度，不會改掉已經上黑板的票。</p>
+        <div class="guide-actions">
+          <button type="button" id="guide-back-rules">上一頁</button>
+          <button type="button" id="guide-next-rules">佩戴名牌</button>
+        </div>
+      </section>
+
+      <section class="guide-page" data-guide-page="start" hidden>
+        <p class="guide-step">選務人員講習 · 4 / 4</p>
+        <h2>即將上崗工作</h2>
+        <form id="start-form">
+          <label for="player-name">唱票員姓名</label>
+          <input id="player-name" maxlength="12" required placeholder="最多 12 字">
+          <button type="submit">上崗</button>
+        </form>
+        <h3 class="leaderboard-title">排行榜</h3>
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>名次</th>
+              <th>姓名</th>
+              <th>良率</th>
+              <th>信任度</th>
+              <th>平均秒數</th>
+            </tr>
+          </thead>
+          <tbody id="start-leaders"></tbody>
+        </table>
+        <div class="guide-actions">
+          <button type="button" id="guide-back-start">上一頁</button>
+        </div>
+      </section>
     </div>
   </section>
 
   <section class="overlay" id="overlay-event" hidden>
-    <div class="panel">
+    <div class="panel event-panel">
       <p class="note">現場狀況 · 不改黑板</p>
       <div class="event-row">
         <div id="event-avatar"></div>
