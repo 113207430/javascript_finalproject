@@ -161,14 +161,18 @@
     footer span { display: none; }
 
     .event-row { display: flex; gap: 14px; align-items: flex-start; }
+    #event-avatar { flex: 0 0 96px; }
     #event-avatar svg { width: 96px; height: auto; display: block; }
     .bubble {
       flex: 1;
+      min-width: 0;
       padding: 4px 14px;
       background: #fffdf8;
       border: 2px solid var(--line);
       border-radius: 12px;
     }
+    .bubble h2 { margin: 8px 0 10px; }
+    .bubble p { margin: 8px 0; line-height: 1.7; }
     .stat-btn { background: #ece3d1; border: 2px dashed #8a6a48; text-align: center; font-size: 13px; color: #6d5c4b; }
     .stat-btn strong { display: block; font-size: 24px; color: var(--ink); }
     .panel.wrong { width: min(780px, 100%); }
@@ -213,9 +217,7 @@
     .guide-page[hidden] { display: none; }
     .guide-page h2 { margin: 0 0 12px; font-size: 28px; }
     .guide-page p { line-height: 1.7; }
-    .guide-step { margin: 0 0 14px; color: #6d5c4b; font-size: 14px; }
     .guide-actions { display: flex; gap: 10px; margin-top: 18px; }
-    .guide-actions button { flex: 1; }
     .guide-duty-list { padding-left: 1.4em; line-height: 1.8; }
     .rule-group { padding: 12px; border-radius: 4px; }
     .rule-group.valid { background: #e2efdf; }
@@ -358,6 +360,10 @@
       .decide { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
       .decide-title { grid-column: 1 / -1; }
       .stats3 { grid-template-columns: 1fr; }
+      .event-row { gap: 10px; }
+      #event-avatar { flex-basis: 72px; }
+      #event-avatar svg { width: 72px; }
+      .bubble { padding: 2px 12px; }
     }
 
     #overlay-intro {
@@ -569,7 +575,6 @@
   <section class="overlay" id="overlay-start">
     <div class="panel guide">
       <section class="guide-page" data-guide-page="overview">
-        <p class="guide-step">選務人員講習 · 1 / 4</p>
         <h2>遊戲說明</h2>
         <p>歡迎成為第67屆市長選舉選務人員</p>
         <p>票匭一次抽出一張，請判斷是1號、2號、3號或無效票，唱票結果會在黑板上用正字記錄。</p>
@@ -579,7 +584,6 @@
       </section>
 
       <section class="guide-page" data-guide-page="duties" hidden>
-        <p class="guide-step">選務人員講習 · 2 / 4</p>
         <h2>歡迎來到第6677號投開票所</h2>
         <p>您被分配到的工作是唱票管理員</p>
         <strong>唱票管理員職務：</strong>
@@ -594,7 +598,6 @@
       </section>
 
       <section class="guide-page" data-guide-page="rules" hidden>
-        <p class="guide-step">選務人員講習 · 3 / 4</p>
         <h2>有效票及無效票說明</h2>
         <div class="rules">
           <section class="rule-group valid">
@@ -625,7 +628,6 @@
       </section>
 
       <section class="guide-page" data-guide-page="start" hidden>
-        <p class="guide-step">選務人員講習 · 4 / 4</p>
         <h2>即將上崗工作</h2>
         <form id="start-form">
           <label for="player-name">唱票員姓名</label>
@@ -655,7 +657,6 @@
 
   <section class="overlay" id="overlay-event" hidden>
     <div class="panel">
-      <p class="note">現場狀況 · 不改黑板</p>
       <div class="event-row">
         <div id="event-avatar"></div>
         <div class="bubble">
