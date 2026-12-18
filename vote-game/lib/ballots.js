@@ -37,17 +37,33 @@ function candidateOps() {
 }
 
 function place(op) {
-  if (op.raw) return op;
+  // PNG 使用完整 960×540 選票座標，不再進行舊版座標轉換。
+  if (op.raw || op.op === "asset") return op;
+
   const px = (x) => x * PLACE.s + PLACE.bx;
   const py = (y) => y * PLACE.s + PLACE.by;
   const out = { ...op };
-  for (const key of ["x", "x1", "x2"]) if (key in out) out[key] = px(out[key]);
-  for (const key of ["y", "y1", "y2"]) if (key in out) out[key] = py(out[key]);
+
+  for (const key of ["x", "x1", "x2"]) {
+    if (key in out) out[key] = px(out[key]);
+  }
+
+  for (const key of ["y", "y1", "y2"]) {
+    if (key in out) out[key] = py(out[key]);
+  }
+
   for (const key of ["w", "h", "size", "weight"]) {
     if (typeof out[key] === "number") out[key] *= PLACE.s;
   }
-  if (out.points) out.points = out.points.map(([x, y]) => [px(x), py(y)]);
-  if (out.dash) out.dash = out.dash.map((value) => value * PLACE.s);
+
+  if (out.points) {
+    out.points = out.points.map(([x, y]) => [px(x), py(y)]);
+  }
+
+  if (out.dash) {
+    out.dash = out.dash.map((value) => value * PLACE.s);
+  }
+
   return out;
 }
 
@@ -193,12 +209,16 @@ function marksToOps(marks) {
       continue;
     }
     if (mark.kind === "hand") {
-      // 手畫叉號代表未使用官方圈選工具。
-      const spot = boxSpot(String(mark.candidate));
-      ops.push(
-        { op: "line", x1: spot.x - 7, y1: spot.y - 7, x2: spot.x + 7, y2: spot.y + 7, stroke: "#0543af", weight: 2 },
-        { op: "line", x1: spot.x + 7, y1: spot.y - 7, x2: spot.x - 7, y2: spot.y + 7, stroke: "#0543af", weight: 2 }
-      );
+      // 未使用官方圈選工具：疊加讚印章 PNG。
+      // PNG 與選票同為 960×540，直接對齊整張底圖。
+      ops.push({
+        op: "asset",
+        src: "mark-01",
+        x: 0,
+        y: 0,
+        w: PAPER_W,
+        h: PAPER_H
+      });
       continue;
     }
     if (mark.place !== "candidate" && mark.place !== "straddle") continue;
@@ -228,26 +248,31 @@ function marksToOps(marks) {
   return ops;
 }
 
-// 親筆姓名代表簽名。
+// 親筆姓名代表簽名：使用王大明簽名 PNG。
 function signatureOps() {
   return [
     {
-      op: "text",
-      x: 210,
-      y: 112,
-      text: "王大明",
-      size: 18,
-      fill: "#1d4e89",
-      align: "center",
+      op: "asset",
+      src: "mark-02",
+      x: 0,
+      y: 0,
+      w: PAPER_W,
+      h: PAPER_H
     },
   ];
 }
 
-// 方框內的「私章」代表另蓋本人印章。
+// 方框內另蓋本人印章：使用陳武雄私人印章 PNG。
 function sealOps() {
   return [
-    { op: "rect", x: 183, y: 95, w: 54, h: 34, stroke: "#c4372f", weight: 2.4 },
-    { op: "text", x: 210, y: 112, text: "私人印章", size: 13, fill: "#c4372f", align: "center" },
+    {
+      op: "asset",
+      src: "mark-03",
+      x: 0,
+      y: 0,
+      w: PAPER_W,
+      h: PAPER_H
+    }
   ];
 }
 
@@ -333,14 +358,38 @@ function makeDrawings(spec, serial) {
     for (const op of fingerprintOps()) ops.push(op);
   }
   if (spec.writing === true) {
-    // 選票上另寫文字或符號。
-    ops.push({ op: "text", x: 210, y: 112, text: "？？？？？", size: 12, fill: "#24324a", align: "center" });
+    // 選票上另寫文字或符號：四張圖片隨機抽出一張。
+    const writingAssets = [
+      "mark-04",
+      "mark-05",
+      "mark-06",
+      "mark-07"
+    ];
+
+    const chosenAsset =
+      writingAssets[Math.floor(Math.random() * writingAssets.length)];
+
+    ops.push({
+      op: "asset",
+      src: chosenAsset,
+      x: 0,
+      y: 0,
+      w: PAPER_W,
+      h: PAPER_H
+    });
   }
+
   if (spec.altered === true) {
-    // 斜線及「我不要了」表示圈選後塗改。
-    ops.push({ op: "line", x1: 198, y1: 102, x2: 222, y2: 122, stroke: "#24324a", weight: 2.4 });
-    ops.push({ op: "text", x: 210, y: 132, text: "我不要了", size: 8, fill: "#24324a", align: "center" });
+    ops.push({
+      op: "asset",
+      src: "mark-07",
+      x: 0,
+      y: 0,
+      w: PAPER_W,
+      h: PAPER_H,
+    });
   }
+
   if (spec.obscured === true) {
     // 深色污漬遮住圈選處，表示無法辨識。
     ops.push({

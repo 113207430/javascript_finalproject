@@ -1,5 +1,14 @@
 [
   {
+    "name": "ㄈ",
+    "accuracy": 0.95,
+    "firstTryRate": 0.95,
+    "corrections": 0,
+    "avgSeconds": 1.4,
+    "trust": 94,
+    "at": "2026-12-18T07:00:05.967Z"
+  },
+  {
     "name": "ㄢ",
     "accuracy": 0.95,
     "firstTryRate": 0.95,
@@ -16,6 +25,15 @@
     "avgSeconds": 2.3,
     "trust": 94,
     "at": "2026-12-17T12:45:23.720Z"
+  },
+  {
+    "name": "ㄋ",
+    "accuracy": 0.95,
+    "firstTryRate": 0.95,
+    "corrections": 0,
+    "avgSeconds": 1.2,
+    "trust": 83,
+    "at": "2026-12-18T07:05:11.654Z"
   },
   {
     "name": "/",
@@ -70,23 +88,5 @@
     "avgSeconds": 4.8,
     "trust": 94,
     "at": "2026-12-06T06:37:30.626Z"
-  },
-  {
-    "name": "陳歆歆",
-    "accuracy": 0.9375,
-    "firstTryRate": 0.9375,
-    "corrections": 0,
-    "avgSeconds": 15.4,
-    "trust": 94,
-    "at": "2026-12-06T06:32:24.290Z"
-  },
-  {
-    "name": "7",
-    "accuracy": 0.9,
-    "firstTryRate": 0.9,
-    "corrections": 0,
-    "avgSeconds": 1.2,
-    "trust": 94,
-    "at": "2026-12-17T12:30:19.697Z"
   }
 ]

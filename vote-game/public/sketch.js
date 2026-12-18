@@ -1,3 +1,4 @@
+
 // p5 負責畫桌面、選票和黑板。唱票流程用畫布下面的按鈕，答案由伺服器結算。
 
 const game = {
@@ -77,10 +78,41 @@ function windowResized() {
   resizeCanvas(stage.clientWidth, stage.clientHeight);
 }
 
+// =====================================================
+// 修改 A：載入原本選票底圖及七張透明 PNG 疊圖
+// =====================================================
+
 let ballotImg = null;
 
+// 存放七張無效票 PNG 圖片。
+const ballotOverlayImages = {};
+
+// 七張圖片的路徑。
+const BALLOT_OVERLAY_ASSETS = {
+  "mark-01": "invalid-nonofficial-like.png",
+  "mark-02": "invalid-signature-wang-daming.png",
+  "mark-03": "invalid-private-seal-chen-wu-xiong.png",
+  "mark-04": "invalid-writing-lunch.png",
+  "mark-05": "invalid-writing-mayor.png",
+  "mark-06": "invalid-writing-doodle.png",
+  "mark-07": "invalid-writing-reject.png",
+};
+
+// 遊戲開始前預先載入所有圖片。
 function preload() {
-  ballotImg = loadImage("assets/ballot.png");
+
+  // 原本的選票底圖，保持不變。
+  ballotImg = loadImage(new URL("/assets/ballot.png", window.location.origin).href);
+
+  // 載入七張透明 PNG。
+  for (const [id, filename] of Object.entries(BALLOT_OVERLAY_ASSETS)) {
+    const assetUrl = new URL(`/assets/${filename}`, window.location.origin).href;
+    const overlay = loadImage(assetUrl, undefined, () => {
+      console.error(`選票疊圖載入失敗：${assetUrl}`);
+    });
+    ballotOverlayImages[id] = overlay;
+    ballotOverlayImages[`assets/${filename}`] = overlay;
+  }
 }
 
 const UI_FONT = "PingFang TC, Heiti TC, sans-serif";
@@ -205,19 +237,35 @@ function drawBallot(area, ballot) {
 
 // 在 g（主畫布或 createGraphics）上畫一張有紙質的選票。
 function paintBallot(g, px, py, pw, ph, scale, ballot) {
-  // 票面底圖（1920×1080 縮放到 pw×ph，比例不變）
-  // 底圖比例和票面不同時（例如伺服器還是舊版）就不硬塞，避免圖片被壓扁。
-  const sameRatio = ballotImg && Math.abs(pw / ph - ballotImg.width / ballotImg.height) < 0.01;
-  if (sameRatio) g.image(ballotImg, px, py, pw, ph);
-  else {
+  const sameRatio = ballotImg &&
+    Math.abs(pw / ph - ballotImg.width / ballotImg.height) < 0.01;
+
+  if (sameRatio) {
+    g.image(ballotImg, px, py, pw, ph);
+  } else {
     g.noStroke();
     g.fill("#f3ead3");
     g.rect(px, py, pw, ph);
   }
+
   preloadBallotFont(ballot);
   g.textFont(BALLOT_FONT);
+
   const map = { ox: px, oy: py, scale };
-  for (const op of ballot.drawings) drawOp(op, map, g);
+
+  // 第一層：一般選票元素
+  for (const op of ballot.drawings) {
+    if (op.op !== "asset") {
+      drawOp(op, map, g);
+    }
+  }
+
+  // 第二層：七張 PNG，最後繪製，確保位於最上層
+  for (const op of ballot.drawings) {
+    if (op.op === "asset") {
+      drawOp(op, map, g);
+    }
+  }
 }
 
 // 把一張選票畫成圖片網址，給「唱錯的選票」小視窗用。
@@ -238,20 +286,27 @@ function ink(hex, alpha) {
   return c;
 }
 
+// =====================================================
+// 修改 B：drawOp() 新增 PNG 疊圖功能
+// =====================================================
+
 function drawOp(op, map, g = window) {
   // 印泥紅色：先疊一層淡淡暈開的粗線，再蓋上本體，邊緣就不像電腦畫的細線。
   if (!op.bleed && (op.stroke === "#c4372f" || op.fill === "#c4372f")) {
     drawOp({ ...op, bleed: true, alpha: (op.alpha ?? 255) * 0.35, weight: (op.weight || 1) * 1.5 }, map, g);
     op = { ...op, bleed: true, alpha: (op.alpha ?? 255) * 0.85 };
   }
+
   const x = map.ox + op.x * map.scale;
   const y = map.oy + op.y * map.scale;
+
   if (op.stroke) {
     g.stroke(ink(op.stroke, op.alpha));
     g.strokeWeight((op.weight || 1) * map.scale);
   } else {
     g.noStroke();
   }
+
   if (op.fill) g.fill(ink(op.fill, op.alpha));
   else g.noFill();
 
@@ -259,8 +314,10 @@ function drawOp(op, map, g = window) {
     if (op.dash) drawingContext.setLineDash(op.dash.map((value) => value * map.scale));
     g.rect(x, y, op.w * map.scale, op.h * map.scale);
     if (op.dash) drawingContext.setLineDash([]);
+
   } else if (op.op === "ellipse") {
     g.ellipse(x, y, op.w * map.scale, op.h * map.scale);
+
   } else if (op.op === "line") {
     g.line(
       map.ox + op.x1 * map.scale,
@@ -268,26 +325,55 @@ function drawOp(op, map, g = window) {
       map.ox + op.x2 * map.scale,
       map.oy + op.y2 * map.scale
     );
+
   } else if (op.op === "arc") {
     g.arc(x, y, op.w * map.scale, op.h * map.scale, op.start, op.stop, OPEN);
+
   } else if (op.op === "poly") {
     g.beginShape();
     for (const point of op.points) {
       g.vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
     }
     g.endShape(CLOSE);
+
   } else if (op.op === "polyline") {
     g.beginShape();
     for (const point of op.points) {
       g.vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
     }
     g.endShape();
+
   } else if (op.op === "text") {
     g.noStroke();
     g.textStyle(op.bold ? BOLD : NORMAL);
     g.textAlign(op.align === "center" ? CENTER : LEFT, CENTER);
     g.textSize((op.size || 14) * map.scale);
     g.text(op.text, x, y);
+
+  } else if (op.op === "asset") {
+
+    // 取得指定的 PNG 圖片。
+    const overlay = ballotOverlayImages[op.src];
+
+    // 確認圖片已經成功載入。
+    if (overlay && overlay.width > 0 && overlay.canvas) {
+      g.push();
+
+      // PNG 與底圖同為 960×540；只跟隨整張選票的顯示縮放。
+      g.drawingContext.drawImage(
+        overlay.canvas,
+        0,
+        0,
+        overlay.width,
+        overlay.height,
+        map.ox + op.x * map.scale,
+        map.oy + op.y * map.scale,
+        op.w * map.scale,
+        op.h * map.scale
+      );
+
+      g.pop();
+    }
   }
 }
 
@@ -743,6 +829,7 @@ function renderLeaders(list, elementId) {
     tbody.appendChild(tr);
   });
 }
+
 function playIntro() {
   const video = document.getElementById("intro-video");
   const button = document.getElementById("intro-start-btn");
