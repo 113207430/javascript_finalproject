@@ -557,42 +557,23 @@ function acceptBallot(data) {
   renderControls();
 }
 
-function avatarSvg(p) {
-  const eye = (x) => `<circle cx="${x}" cy="52" r="2.6" fill="#2a241c"/>`;
-  const cap = p.cap
-    ? `<path d="M23 44 Q23 14 50 14 Q77 14 77 44 Z" fill="${p.cap}"/><rect x="40" y="40" width="50" height="6" rx="3" fill="${p.cap}"/>`
-    : `<path d="M24 48 Q22 14 50 15 Q78 14 76 48 Q66 30 50 30 Q34 30 24 48Z" fill="${p.hair}"/>`;
-  const bun = p.bun ? `<circle cx="50" cy="9" r="10" fill="${p.hair}"/>` : "";
-  const glasses = p.glasses
-    ? '<g fill="none" stroke="#3a2e22" stroke-width="2"><circle cx="40" cy="52" r="8"/><circle cx="60" cy="52" r="8"/><line x1="48" y1="52" x2="52" y2="52"/></g>'
-    : "";
-  const mustache = p.mustache ? `<path d="M40 63 Q50 58 60 63 Q50 66 40 63Z" fill="${p.hair}"/>` : "";
-  const badge = p.badge ? '<rect x="58" y="92" width="16" height="11" fill="#fff" stroke="#2a241c"/><line x1="58" y1="80" x2="64" y2="92" stroke="#c4372f" stroke-width="2"/>' : "";
-  return `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
-    <path d="M8 120 Q8 82 50 82 Q92 82 92 120Z" fill="${p.shirt}"/>
-    <rect x="43" y="70" width="14" height="14" fill="${p.skin}"/>
-    ${bun}
-    <ellipse cx="50" cy="50" rx="26" ry="29" fill="${p.skin}"/>
-    ${cap}${eye(40)}${eye(60)}${glasses}${mustache}
-    <path d="M40 70 Q50 ${p.smile ? 77 : 63} 60 70" fill="none" stroke="#7a3a2a" stroke-width="2.4" stroke-linecap="round"/>
-    ${badge}</svg>`;
-}
+const PEOPLE_IMAGES = [
+  "people-a-zhi.png",
+  "people-a-ma.png",
+  "people-girl.png",
+];
 
-const PEOPLE = {
-  "observer-challenge": { skin: "#e3b88f", hair: "#d9d9d9", cap: "#3b6e8f", shirt: "#6c7a5a", glasses: true, mustache: true },
-  "coworker-stack": { skin: "#f0c9a4", hair: "#2b2118", shirt: "#2f7d6b", badge: true, smile: true },
-  "stamp-argument": { skin: "#e8b690", hair: "#cfcfcf", shirt: "#a8505a", bun: true, glasses: true },
-};
-
-function showAvatar(eventId) {
-  const svg = avatarSvg(PEOPLE[eventId] || PEOPLE["coworker-stack"]);
-  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
-  document.getElementById("event-avatar").replaceChildren(doc.documentElement);
+function showAvatar() {
+  const filename = PEOPLE_IMAGES[Math.floor(Math.random() * PEOPLE_IMAGES.length)];
+  const image = document.createElement("img");
+  image.src = `/assets/${filename}`;
+  image.alt = "事件中的民眾";
+  document.getElementById("event-avatar").replaceChildren(image);
 }
 
 function showEvent(event) {
   game.mode = "event";
-  showAvatar(event.id);
+  showAvatar();
   document.getElementById("event-title").textContent = event.title;
   document.getElementById("event-text").textContent = event.text;
   document.getElementById("event-reply").textContent = "";
