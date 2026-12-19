@@ -59,7 +59,7 @@ export function llmReady() {
 
 // 固定台詞是主文，模型只多加一句氣氛。失敗就只用固定台詞，遊戲仍可進行。
 export async function narrateEvent(event) {
-  if (!model || !llmReady()) return event.text;
+  if (event.narrate === false || !model || !llmReady()) return event.text;
   try {
     const structured = model.withStructuredOutput(crowdSchema);
     const result = await structured.invoke(

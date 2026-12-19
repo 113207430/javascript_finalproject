@@ -58,6 +58,21 @@ test("票面比例與底圖相同（1920×1080 = 16:9），框線文字由底圖
   assert.equal(ballot.drawings.some((op) => op.op === "rect" && op.w > 300), false);
 });
 
+test("圈選後塗改使用完整票面尺寸的我不要了 PNG 疊圖", () => {
+  const ballot = toPublicBallot(createDeck().find((item) => item.altered));
+  const overlay = ballot.drawings.find((op) => op.op === "asset" && op.src === "mark-07");
+  assert.ok(overlay);
+  assert.deepEqual(overlay, {
+    op: "asset",
+    src: "mark-07",
+    x: 0,
+    y: 0,
+    w: ballot.paper.w,
+    h: ballot.paper.h,
+  });
+  assert.equal(ballot.drawings.at(-1), overlay);
+});
+
 test("指印使用橢圓外弧與開口螺旋線", () => {
   const ballot = createDeck().find((item) => item.privateMark === "fingerprint");
   assert.ok(ballot);

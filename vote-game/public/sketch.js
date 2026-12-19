@@ -1,3 +1,4 @@
+
 // p5 負責畫桌面、選票和黑板。唱票流程用畫布下面的按鈕，答案由伺服器結算。
 
 const game = {
@@ -10,7 +11,57 @@ const game = {
   total: 0,
   shownAt: 0,
   busy: false,
+  danmaku: [],
+  nextDanmakuAt: 0,
 };
+
+const DANMAKU_MESSAGES = [
+  "台北順起來",
+  "台北順起來～～～～",
+  "台北順起來！！！",
+  "順順順順順順順順順順順順順順順順順順順順",
+  "順順順",
+  "小水滴團結力量大",
+  "你的市長！！！我的市長！！！",
+  "台北的市長～～～～",
+  "大屯火山大屯火山大屯火山大屯火山大屯火山",
+  "大屯火山",
+  "誰是蜥蜴人",
+  "唐哥我老大",
+  "蜥蜴人蜥蜴人蜥蜴人蜥蜴人",
+  "有人去唐老大的選前之夜嗎 聽說有飯菜 很好吃",
+  "十二號王妃天崩開局穿越整頓霸凌者佀廣洋",
+  "台北安可",
+  "台北安可！！！",
+  "台北安可非你不可",
+  "非鼠不可",
+  "連任加油",
+  "支持蔣市長",
+  "下架XX黨 撥亂反正",
+  "安可安可安可安可安可",
+  "哈囉",
+  "你在開什麼啊",
+  "拖拖拉拉",
+  "有沒有在認真看",
+  "選務人員辛苦了",
+  "676767676776767677676767",
+  "676767",
+  "嗨嗨",
+  "嘴巴閉閉",
+  "開快一點",
+  "好緊張",
+  "民主可貴",
+  "可以投票真好",
+  "我愛台北",
+  "爛台北",
+];
+
+const DANMAKU_STYLES = [
+  { fill: [255, 246, 205, 218], stroke: [145, 105, 50, 210], ink: "#573b24" },
+  { fill: [220, 246, 233, 218], stroke: [54, 119, 87, 210], ink: "#234d3d" },
+  { fill: [255, 226, 218, 218], stroke: [162, 76, 62, 210], ink: "#692e2b" },
+  { fill: [221, 239, 250, 218], stroke: [65, 111, 145, 210], ink: "#29465f" },
+];
 
 function setup() {
   const stage = document.getElementById("stage");
@@ -27,10 +78,41 @@ function windowResized() {
   resizeCanvas(stage.clientWidth, stage.clientHeight);
 }
 
+// =====================================================
+// 修改 A：載入原本選票底圖及七張透明 PNG 疊圖
+// =====================================================
+
 let ballotImg = null;
 
+// 存放七張無效票 PNG 圖片。
+const ballotOverlayImages = {};
+
+// 七張圖片的路徑。
+const BALLOT_OVERLAY_ASSETS = {
+  "mark-01": "invalid-nonofficial-like.png",
+  "mark-02": "invalid-signature-wang-daming.png",
+  "mark-03": "invalid-private-seal-chen-wu-xiong.png",
+  "mark-04": "invalid-writing-lunch.png",
+  "mark-05": "invalid-writing-mayor.png",
+  "mark-06": "invalid-writing-doodle.png",
+  "mark-07": "invalid-writing-reject.png",
+};
+
+// 遊戲開始前預先載入所有圖片。
 function preload() {
-  ballotImg = loadImage("assets/ballot.png");
+
+  // 原本的選票底圖，保持不變。
+  ballotImg = loadImage(new URL("/assets/ballot.png", window.location.origin).href);
+
+  // 載入七張透明 PNG。
+  for (const [id, filename] of Object.entries(BALLOT_OVERLAY_ASSETS)) {
+    const assetUrl = new URL(`/assets/${filename}`, window.location.origin).href;
+    const overlay = loadImage(assetUrl, undefined, () => {
+      console.error(`選票疊圖載入失敗：${assetUrl}`);
+    });
+    ballotOverlayImages[id] = overlay;
+    ballotOverlayImages[`assets/${filename}`] = overlay;
+  }
 }
 
 const UI_FONT = "PingFang TC, Heiti TC, sans-serif";
@@ -54,6 +136,59 @@ function draw() {
   else drawTray(areas.paper);
   textFont(UI_FONT);
   drawBoard(areas.board, game.counts);
+  updateAndDrawDanmaku();
+}
+
+function updateAndDrawDanmaku() {
+  if (game.mode !== "play" && game.mode !== "event") return;
+  const now = millis();
+  if (game.mode === "play" && now >= game.nextDanmakuAt) {
+    spawnDanmaku();
+    game.nextDanmakuAt = now + random(650, 1450);
+  }
+
+  textAlign(LEFT, CENTER);
+  for (let i = game.danmaku.length - 1; i >= 0; i -= 1) {
+    const item = game.danmaku[i];
+    item.x -= item.speed * deltaTime / 1000;
+    push();
+    textFont(UI_FONT);
+    textSize(item.size);
+    textStyle(item.bold ? BOLD : NORMAL);
+    noStroke();
+    fill(...item.style.fill);
+    rect(item.x, item.y, item.w, item.h, item.h / 2);
+    noStroke();
+    fill(item.style.ink);
+    text(item.message, item.x + 11, item.y + item.h / 2);
+    pop();
+    if (item.x + item.w < 0) game.danmaku.splice(i, 1);
+  }
+}
+
+function spawnDanmaku() {
+  const message = random(DANMAKU_MESSAGES);
+  const size = random(17, 25);
+  const style = random(DANMAKU_STYLES);
+  const bold = random() < 0.55;
+  push();
+  textFont(UI_FONT);
+  textSize(size);
+  textStyle(bold ? BOLD : NORMAL);
+  const w = textWidth(message) + 22;
+  pop();
+  const h = size + 16;
+  game.danmaku.push({
+    message,
+    x: width + 8,
+    y: random(8, Math.max(9, height - h - 8)),
+    w,
+    h,
+    size,
+    speed: random(90, 175),
+    bold,
+    style,
+  });
 }
 
 function layoutAreas() {
@@ -102,19 +237,35 @@ function drawBallot(area, ballot) {
 
 // 在 g（主畫布或 createGraphics）上畫一張有紙質的選票。
 function paintBallot(g, px, py, pw, ph, scale, ballot) {
-  // 票面底圖（1920×1080 縮放到 pw×ph，比例不變）
-  // 底圖比例和票面不同時（例如伺服器還是舊版）就不硬塞，避免圖片被壓扁。
-  const sameRatio = ballotImg && Math.abs(pw / ph - ballotImg.width / ballotImg.height) < 0.01;
-  if (sameRatio) g.image(ballotImg, px, py, pw, ph);
-  else {
+  const sameRatio = ballotImg &&
+    Math.abs(pw / ph - ballotImg.width / ballotImg.height) < 0.01;
+
+  if (sameRatio) {
+    g.image(ballotImg, px, py, pw, ph);
+  } else {
     g.noStroke();
     g.fill("#f3ead3");
     g.rect(px, py, pw, ph);
   }
+
   preloadBallotFont(ballot);
   g.textFont(BALLOT_FONT);
+
   const map = { ox: px, oy: py, scale };
-  for (const op of ballot.drawings) drawOp(op, map, g);
+
+  // 第一層：一般選票元素
+  for (const op of ballot.drawings) {
+    if (op.op !== "asset") {
+      drawOp(op, map, g);
+    }
+  }
+
+  // 第二層：七張 PNG，最後繪製，確保位於最上層
+  for (const op of ballot.drawings) {
+    if (op.op === "asset") {
+      drawOp(op, map, g);
+    }
+  }
 }
 
 // 把一張選票畫成圖片網址，給「唱錯的選票」小視窗用。
@@ -135,20 +286,27 @@ function ink(hex, alpha) {
   return c;
 }
 
+// =====================================================
+// 修改 B：drawOp() 新增 PNG 疊圖功能
+// =====================================================
+
 function drawOp(op, map, g = window) {
   // 印泥紅色：先疊一層淡淡暈開的粗線，再蓋上本體，邊緣就不像電腦畫的細線。
   if (!op.bleed && (op.stroke === "#c4372f" || op.fill === "#c4372f")) {
     drawOp({ ...op, bleed: true, alpha: (op.alpha ?? 255) * 0.35, weight: (op.weight || 1) * 1.5 }, map, g);
     op = { ...op, bleed: true, alpha: (op.alpha ?? 255) * 0.85 };
   }
+
   const x = map.ox + op.x * map.scale;
   const y = map.oy + op.y * map.scale;
+
   if (op.stroke) {
     g.stroke(ink(op.stroke, op.alpha));
     g.strokeWeight((op.weight || 1) * map.scale);
   } else {
     g.noStroke();
   }
+
   if (op.fill) g.fill(ink(op.fill, op.alpha));
   else g.noFill();
 
@@ -156,8 +314,10 @@ function drawOp(op, map, g = window) {
     if (op.dash) drawingContext.setLineDash(op.dash.map((value) => value * map.scale));
     g.rect(x, y, op.w * map.scale, op.h * map.scale);
     if (op.dash) drawingContext.setLineDash([]);
+
   } else if (op.op === "ellipse") {
     g.ellipse(x, y, op.w * map.scale, op.h * map.scale);
+
   } else if (op.op === "line") {
     g.line(
       map.ox + op.x1 * map.scale,
@@ -165,25 +325,55 @@ function drawOp(op, map, g = window) {
       map.ox + op.x2 * map.scale,
       map.oy + op.y2 * map.scale
     );
+
   } else if (op.op === "arc") {
     g.arc(x, y, op.w * map.scale, op.h * map.scale, op.start, op.stop, OPEN);
+
   } else if (op.op === "poly") {
     g.beginShape();
     for (const point of op.points) {
       g.vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
     }
     g.endShape(CLOSE);
+
   } else if (op.op === "polyline") {
     g.beginShape();
     for (const point of op.points) {
       g.vertex(map.ox + point[0] * map.scale, map.oy + point[1] * map.scale);
     }
     g.endShape();
+
   } else if (op.op === "text") {
     g.noStroke();
+    g.textStyle(op.bold ? BOLD : NORMAL);
     g.textAlign(op.align === "center" ? CENTER : LEFT, CENTER);
     g.textSize((op.size || 14) * map.scale);
     g.text(op.text, x, y);
+
+  } else if (op.op === "asset") {
+
+    // 取得指定的 PNG 圖片。
+    const overlay = ballotOverlayImages[op.src];
+
+    // 確認圖片已經成功載入。
+    if (overlay && overlay.width > 0 && overlay.canvas) {
+      g.push();
+
+      // PNG 與底圖同為 960×540；只跟隨整張選票的顯示縮放。
+      g.drawingContext.drawImage(
+        overlay.canvas,
+        0,
+        0,
+        overlay.width,
+        overlay.height,
+        map.ox + op.x * map.scale,
+        map.oy + op.y * map.scale,
+        op.w * map.scale,
+        op.h * map.scale
+      );
+
+      g.pop();
+    }
   }
 }
 
@@ -259,12 +449,21 @@ function drawZheng(x, y, strokes, unit) {
 }
 
 function bindUI() {
+  document.getElementById("intro-start-btn")
+    .addEventListener("click", playIntro);
+  document.getElementById("guide-next-overview").addEventListener("click", () => showGuidePage("duties"));
+  document.getElementById("guide-next-duties").addEventListener("click", () => showGuidePage("rules"));
+  document.getElementById("guide-next-rules").addEventListener("click", () => showGuidePage("start"));
+  document.getElementById("guide-back-duties").addEventListener("click", () => showGuidePage("overview"));
+  document.getElementById("guide-back-rules").addEventListener("click", () => showGuidePage("duties"));
+  document.getElementById("guide-back-start").addEventListener("click", () => showGuidePage("rules"));
   document.getElementById("start-form").addEventListener("submit", startGame);
   document.getElementById("wrong-btn").addEventListener("click", openWrong);
   document.getElementById("wrong-close").addEventListener("click", () => {
     document.getElementById("overlay-wrong").hidden = true;
   });
   document.getElementById("again-btn").addEventListener("click", () => {
+    sessionStorage.setItem("skipIntro", "true");
     window.location.reload();
   });
   const choiceButtons = document.querySelectorAll("[data-choice]");
@@ -274,6 +473,13 @@ function bindUI() {
   document.addEventListener("keydown", onKey);
   setInterval(updateTimer, 200);
   renderControls();
+}
+
+function showGuidePage(page) {
+  for (const section of document.querySelectorAll("[data-guide-page]")) {
+    section.hidden = section.dataset.guidePage !== page;
+  }
+  document.querySelector(".panel.guide").scrollTop = 0;
 }
 
 function onKey(event) {
@@ -351,42 +557,23 @@ function acceptBallot(data) {
   renderControls();
 }
 
-function avatarSvg(p) {
-  const eye = (x) => `<circle cx="${x}" cy="52" r="2.6" fill="#2a241c"/>`;
-  const cap = p.cap
-    ? `<path d="M23 44 Q23 14 50 14 Q77 14 77 44 Z" fill="${p.cap}"/><rect x="40" y="40" width="50" height="6" rx="3" fill="${p.cap}"/>`
-    : `<path d="M24 48 Q22 14 50 15 Q78 14 76 48 Q66 30 50 30 Q34 30 24 48Z" fill="${p.hair}"/>`;
-  const bun = p.bun ? `<circle cx="50" cy="9" r="10" fill="${p.hair}"/>` : "";
-  const glasses = p.glasses
-    ? '<g fill="none" stroke="#3a2e22" stroke-width="2"><circle cx="40" cy="52" r="8"/><circle cx="60" cy="52" r="8"/><line x1="48" y1="52" x2="52" y2="52"/></g>'
-    : "";
-  const mustache = p.mustache ? `<path d="M40 63 Q50 58 60 63 Q50 66 40 63Z" fill="${p.hair}"/>` : "";
-  const badge = p.badge ? '<rect x="58" y="92" width="16" height="11" fill="#fff" stroke="#2a241c"/><line x1="58" y1="80" x2="64" y2="92" stroke="#c4372f" stroke-width="2"/>' : "";
-  return `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
-    <path d="M8 120 Q8 82 50 82 Q92 82 92 120Z" fill="${p.shirt}"/>
-    <rect x="43" y="70" width="14" height="14" fill="${p.skin}"/>
-    ${bun}
-    <ellipse cx="50" cy="50" rx="26" ry="29" fill="${p.skin}"/>
-    ${cap}${eye(40)}${eye(60)}${glasses}${mustache}
-    <path d="M40 70 Q50 ${p.smile ? 77 : 63} 60 70" fill="none" stroke="#7a3a2a" stroke-width="2.4" stroke-linecap="round"/>
-    ${badge}</svg>`;
-}
+const PEOPLE_IMAGES = [
+  "people-a-zhi.png",
+  "people-a-ma.png",
+  "people-girl.png",
+];
 
-const PEOPLE = {
-  "observer-challenge": { skin: "#e3b88f", hair: "#d9d9d9", cap: "#3b6e8f", shirt: "#6c7a5a", glasses: true, mustache: true },
-  "coworker-stack": { skin: "#f0c9a4", hair: "#2b2118", shirt: "#2f7d6b", badge: true, smile: true },
-  "stamp-argument": { skin: "#e8b690", hair: "#cfcfcf", shirt: "#a8505a", bun: true, glasses: true },
-};
-
-function showAvatar(eventId) {
-  const svg = avatarSvg(PEOPLE[eventId] || PEOPLE["coworker-stack"]);
-  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
-  document.getElementById("event-avatar").replaceChildren(doc.documentElement);
+function showAvatar() {
+  const filename = PEOPLE_IMAGES[Math.floor(Math.random() * PEOPLE_IMAGES.length)];
+  const image = document.createElement("img");
+  image.src = `/assets/${filename}`;
+  image.alt = "事件中的民眾";
+  document.getElementById("event-avatar").replaceChildren(image);
 }
 
 function showEvent(event) {
   game.mode = "event";
-  showAvatar(event.id);
+  showAvatar();
   document.getElementById("event-title").textContent = event.title;
   document.getElementById("event-text").textContent = event.text;
   document.getElementById("event-reply").textContent = "";
@@ -578,27 +765,70 @@ async function loadLeaders() {
     const list = await response.json();
     renderLeaders(list, "start-leaders");
   } catch (error) {
+    console.error("排行榜載入失敗：", error);
     renderLeaders([], "start-leaders");
   }
 }
 
 function renderLeaders(list, elementId) {
-  const ol = document.getElementById(elementId);
-  ol.replaceChildren();
+  const tbody = document.getElementById(elementId);
+  tbody.replaceChildren();
+
   if (!list || list.length === 0) {
-    const item = document.createElement("li");
-    item.textContent = "還沒有紀錄";
-    ol.appendChild(item);
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+
+    td.colSpan = 6;
+    td.textContent = "還沒有紀錄";
+
+    tr.appendChild(td);
+    tbody.appendChild(tr);
     return;
   }
-  for (const row of list) {
-    const item = document.createElement("li");
+
+  const medals = ["🥇", "🥈", "🥉"];
+
+  list.forEach((row, index) => {
+    const tr = document.createElement("tr");
     const seconds = Number(row.avgSeconds || 0).toFixed(1);
-    const who = document.createElement("strong");
-    who.textContent = row.name;
-    const detail = document.createElement("span");
-    detail.textContent = `良率 ${percent(row.accuracy)} · 信任 ${row.trust} · 平均 ${seconds} 秒`;
-    item.append(who, detail);
-    ol.appendChild(item);
-  }
+
+    const values = [
+      medals[index] || "",
+      index + 1,
+      row.name,
+      percent(row.accuracy),
+      row.trust,
+      `${seconds} 秒`
+    ];
+
+    values.forEach((value) => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+}
+
+function playIntro() {
+  const video = document.getElementById("intro-video");
+  const button = document.getElementById("intro-start-btn");
+  const overlay = document.getElementById("overlay-intro");
+
+  button.style.display = "none";
+  video.currentTime = 0;
+
+  video.onended = () => {
+    overlay.classList.add("fade-out");
+
+    setTimeout(() => {
+      overlay.style.display = "none";
+    }, 800);
+  };
+
+  video.play().catch((error) => {
+    console.error("影片播放失敗：", error);
+    button.style.display = "";
+  });
 }
