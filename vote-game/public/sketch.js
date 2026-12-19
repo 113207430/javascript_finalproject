@@ -82,6 +82,8 @@ function windowResized() {
 // =====================================================
 
 let ballotImg = null;
+let blackboardImg = null;
+let woodImg = null;
 
 // 存放無效票用的 PNG 疊圖。
 const ballotOverlayImages = {};
@@ -103,6 +105,9 @@ function preload() {
 
   // 原本的選票底圖，保持不變。
   ballotImg = loadImage(new URL("/assets/newballot.png", window.location.origin).href);
+
+  woodImg = loadImage(new URL("/assets/wood.png", window.location.origin).href);
+  blackboardImg = loadImage(new URL("/assets/blackboard.jpg", window.location.origin).href);
 
   // 載入透明 PNG。
   for (const [id, filename] of Object.entries(BALLOT_OVERLAY_ASSETS)) {
@@ -382,12 +387,36 @@ function drawOp(op, map, g = window) {
   }
 }
 
+// 圖片等比例填滿指定範圍（cover），超出的部分從中央裁掉。
+// 先縮成目標大小存起來，視窗大小改變時才重做，避免每幀縮放大圖。
+const coverCaches = {};
+function drawCover(img, key, x, y, w, h) {
+  if (!img || !img.width) return false;
+  w = Math.round(w);
+  h = Math.round(h);
+  let cache = coverCaches[key];
+  if (!cache || cache.width !== w || cache.height !== h) {
+    if (cache) cache.remove();
+    cache = createGraphics(w, h);
+    cache.pixelDensity(1);
+    const scale = Math.max(w / img.width, h / img.height);
+    const sw = w / scale;
+    const sh = h / scale;
+    cache.image(img, 0, 0, w, h, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh);
+    coverCaches[key] = cache;
+  }
+  image(cache, x, y, w, h);
+  return true;
+}
+
 function drawBoard(area, counts) {
   noStroke();
   fill("#4a3020");
   rect(area.x - 8, area.y - 8, area.w + 16, area.h + 16, 6);
+  drawCover(woodImg, "wood", area.x - 8, area.y - 8, area.w + 16, area.h + 16);
   fill("#1d3b34");
   rect(area.x, area.y, area.w, area.h, 4);
+  drawCover(blackboardImg, "blackboard", area.x, area.y, area.w, area.h);
   fill("#f6f1df");
   textAlign(LEFT, TOP);
   textSize(Math.min(26, area.w / 8));

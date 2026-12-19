@@ -111,7 +111,8 @@
 
     .decide {
       display: grid;
-      grid-template-rows: auto repeat(4, 1fr);
+      grid-template-rows: auto repeat(4, minmax(0, 1fr));
+      min-height: 0;
       gap: 10px;
     }
 
@@ -143,6 +144,20 @@
       cursor: not-allowed;
       opacity: 0.45;
     }
+
+
+    /* 選票判定：黏土風紅色按鈕圖（btn.png），按下時只有紅色按鍵下沉，底座固定 */
+    .decide .pad {
+      min-height: 0; min-width: 0; padding: 0; border: 0; background: none;
+      position: relative; display: block;
+    }
+    .decide .pad:hover:not(:disabled) { background: none; }
+    .decide .pad svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .decide .pad .face { transition: transform .14s cubic-bezier(.3,1.6,.5,1); }
+    .decide .pad .cap { transition: filter .12s; }
+    .decide .pad:hover:not(:disabled) .cap { filter: brightness(1.12); }
+    .decide .pad:active:not(:disabled) .face { transform: translateY(34px); transition-duration: .05s; }
+    .decide .pad:focus-visible { outline: 3px solid #f0d48a; outline-offset: 2px; }
 
     footer {
       display: none;
@@ -358,6 +373,7 @@
       .table { grid-template-columns: 1fr; }
       #stage { height: 62vh; }
       .decide { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .decide .pad { aspect-ratio: 1312 / 1199; max-height: 24vh; justify-self: center; width: 100%; }
       .decide-title { grid-column: 1 / -1; }
       .stats3 { grid-template-columns: 1fr; }
       .event-row { gap: 10px; }
@@ -399,19 +415,25 @@
       left: 53%;
       top: 91%;
       transform: translate(-50%, -50%);
-      width: 16%;
-      height: 8%;
-      min-height: 44px;
-      padding: 8px 12px;
+      width: 20%;
+      height: 10%;
+      min-height: 56px;
+      padding: 8px 16px;
       background: #f3e6d0;
-      border: 2px solid #1b120c;
+      border: 4px solid #1b120c;
       color: var(--ink);
-      font-size: 20px;
+      font-size: 28px;
+      letter-spacing: 0.12em;
+      font-weight: 400;
+      border-radius: 0;
+      box-shadow: none;
       cursor: pointer;
     }
 
     #intro-start-btn:hover:not(:disabled) {
       background: #f0d48a;
+      border-color: #1b120c;
+      color: var(--ink);
     }
 
     /* 聲音控制：固定在左下角，z-index 比開場影片（100）高 */
@@ -636,10 +658,90 @@
     <div id="stage"></div>
     <aside class="decide">
       <p class="decide-title">這張選票是投給…</p>
-      <button type="button" data-choice="1">1號 沈小圓</button>
-      <button type="button" data-choice="2">2號 蔣小叉</button>
-      <button type="button" data-choice="3">3號 唐小角</button>
-      <button type="button" data-choice="invalid">無效票</button>
+      <button type="button" class="pad" data-choice="1" aria-label="1號 沈小圓">
+        <svg viewBox="0 0 1312 1199" aria-hidden="true">
+          <defs>
+            <path id="pa1" d="M287 485 A2500 2500 0 0 0 1027 485"/>
+            <path id="cp1" d="M649 22L575 28L542 34L514 40L492 46L472 52L455 58L440 64L425 70L411 76L399 82L387 88L376 94L365 100L355 106L346 112L337 118L328 124L320 130L312 136L304 142L297 148L290 154L284 160L277 166L272 172L266 178L260 184L255 190L250 196L245 202L240 208L236 214L232 220L227 226L223 232L220 238L216 244L213 250L210 256L207 262L204 268L201 274L198 280L196 286L194 292L191 298L189 304L187 310L185 316L183 322L182 328L180 334L179 340L177 346L176 352L175 358L174 364L173 370L172 376L171 382L171 388L170 394L170 400L170 406L169 412L169 418L169 424L170 430L170 436L170 442L170 448L171 454L171 460L172 466L172 472L173 478L174 484L175 490L176 496L177 502L179 508L180 514L182 520L183 526L185 532L187 538L189 544L191 550L193 556L196 562L198 568L201 574L204 580L207 586L210 592L213 598L217 604L221 610L225 616L229 622L233 628L237 634L242 640L246 646L251 652L256 658L262 664L267 670L273 676L279 682L285 688L291 694L298 700L305 706L312 712L320 718L328 724L336 730L345 736L354 742L364 748L374 754L385 760L397 766L409 772L422 778L436 784L452 790L469 796L487 802L508 808L532 814L561 820L606 826L715 826L758 820L788 814L812 808L832 802L850 796L867 790L883 784L897 778L910 772L922 766L932 760L943 754L953 748L963 742L972 736L981 730L989 724L997 718L1004 712L1011 706L1018 700L1025 694L1031 688L1037 682L1043 676L1048 670L1054 664L1059 658L1064 652L1069 646L1073 640L1078 634L1082 628L1086 622L1090 616L1094 610L1097 604L1101 598L1104 592L1107 586L1110 580L1113 574L1115 568L1118 562L1120 556L1122 550L1124 544L1126 538L1128 532L1130 526L1131 520L1132 514L1133 508L1135 502L1136 496L1137 490L1138 484L1139 478L1140 472L1140 466L1141 460L1141 454L1142 448L1142 442L1143 436L1143 430L1143 424L1143 418L1143 412L1143 406L1142 400L1142 394L1142 388L1141 382L1140 376L1139 370L1138 364L1137 358L1136 352L1135 346L1134 340L1132 334L1130 328L1129 322L1127 316L1125 310L1123 304L1121 298L1119 292L1116 286L1114 280L1111 274L1109 268L1106 262L1103 256L1100 250L1096 244L1093 238L1089 232L1085 226L1081 220L1077 214L1072 208L1067 202L1063 196L1058 190L1052 184L1047 178L1041 172L1035 166L1029 160L1022 154L1015 148L1009 142L1001 136L993 130L985 124L977 118L968 112L958 106L949 100L938 94L927 88L915 82L902 76L889 70L875 64L859 58L843 52L824 46L802 40L775 34L742 28L665 22Z"/><clipPath id="cc1"><use href="#cp1"/></clipPath><clipPath id="lo1"><rect x="0" y="400" width="1312" height="800"/></clipPath>
+            <mask id="hm1" maskUnits="userSpaceOnUse" x="0" y="0" width="1312" height="1199"><rect width="1312" height="1199" fill="#fff"/><use href="#cp1" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></mask>
+          </defs>
+          <g class="cap">
+            <image href="assets/btn.png" x="0" y="0" width="1312" height="1199" mask="url(#hm1)"/>
+            <g clip-path="url(#lo1)"><use href="#cp1" fill="#4a4442" stroke="#4a4442" stroke-width="8" stroke-linejoin="round"/></g>
+            
+            <g class="face">
+              <g clip-path="url(#cc1)"><image href="assets/btn.png" x="0" y="0" width="1312" height="1199"/></g>
+<g fill="#fff4e0" stroke="#8e1208" stroke-width="10" stroke-linejoin="round" paint-order="stroke" font-weight="900" text-anchor="middle">
+              <text x="657" y="325" font-size="290">1</text>
+              <text font-size="132"><textPath href="#pa1" startOffset="50%">沈小圓</textPath></text>
+            </g>
+            </g>
+          </g>
+        </svg>
+      </button>
+      <button type="button" class="pad" data-choice="2" aria-label="2號 蔣小叉">
+        <svg viewBox="0 0 1312 1199" aria-hidden="true">
+          <defs>
+            <path id="pa2" d="M287 485 A2500 2500 0 0 0 1027 485"/>
+            <path id="cp2" d="M649 22L575 28L542 34L514 40L492 46L472 52L455 58L440 64L425 70L411 76L399 82L387 88L376 94L365 100L355 106L346 112L337 118L328 124L320 130L312 136L304 142L297 148L290 154L284 160L277 166L272 172L266 178L260 184L255 190L250 196L245 202L240 208L236 214L232 220L227 226L223 232L220 238L216 244L213 250L210 256L207 262L204 268L201 274L198 280L196 286L194 292L191 298L189 304L187 310L185 316L183 322L182 328L180 334L179 340L177 346L176 352L175 358L174 364L173 370L172 376L171 382L171 388L170 394L170 400L170 406L169 412L169 418L169 424L170 430L170 436L170 442L170 448L171 454L171 460L172 466L172 472L173 478L174 484L175 490L176 496L177 502L179 508L180 514L182 520L183 526L185 532L187 538L189 544L191 550L193 556L196 562L198 568L201 574L204 580L207 586L210 592L213 598L217 604L221 610L225 616L229 622L233 628L237 634L242 640L246 646L251 652L256 658L262 664L267 670L273 676L279 682L285 688L291 694L298 700L305 706L312 712L320 718L328 724L336 730L345 736L354 742L364 748L374 754L385 760L397 766L409 772L422 778L436 784L452 790L469 796L487 802L508 808L532 814L561 820L606 826L715 826L758 820L788 814L812 808L832 802L850 796L867 790L883 784L897 778L910 772L922 766L932 760L943 754L953 748L963 742L972 736L981 730L989 724L997 718L1004 712L1011 706L1018 700L1025 694L1031 688L1037 682L1043 676L1048 670L1054 664L1059 658L1064 652L1069 646L1073 640L1078 634L1082 628L1086 622L1090 616L1094 610L1097 604L1101 598L1104 592L1107 586L1110 580L1113 574L1115 568L1118 562L1120 556L1122 550L1124 544L1126 538L1128 532L1130 526L1131 520L1132 514L1133 508L1135 502L1136 496L1137 490L1138 484L1139 478L1140 472L1140 466L1141 460L1141 454L1142 448L1142 442L1143 436L1143 430L1143 424L1143 418L1143 412L1143 406L1142 400L1142 394L1142 388L1141 382L1140 376L1139 370L1138 364L1137 358L1136 352L1135 346L1134 340L1132 334L1130 328L1129 322L1127 316L1125 310L1123 304L1121 298L1119 292L1116 286L1114 280L1111 274L1109 268L1106 262L1103 256L1100 250L1096 244L1093 238L1089 232L1085 226L1081 220L1077 214L1072 208L1067 202L1063 196L1058 190L1052 184L1047 178L1041 172L1035 166L1029 160L1022 154L1015 148L1009 142L1001 136L993 130L985 124L977 118L968 112L958 106L949 100L938 94L927 88L915 82L902 76L889 70L875 64L859 58L843 52L824 46L802 40L775 34L742 28L665 22Z"/><clipPath id="cc2"><use href="#cp2"/></clipPath><clipPath id="lo2"><rect x="0" y="400" width="1312" height="800"/></clipPath>
+            <mask id="hm2" maskUnits="userSpaceOnUse" x="0" y="0" width="1312" height="1199"><rect width="1312" height="1199" fill="#fff"/><use href="#cp2" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></mask>
+          </defs>
+          <g class="cap">
+            <image href="assets/btn.png" x="0" y="0" width="1312" height="1199" mask="url(#hm2)"/>
+            <g clip-path="url(#lo2)"><use href="#cp2" fill="#4a4442" stroke="#4a4442" stroke-width="8" stroke-linejoin="round"/></g>
+            
+            <g class="face">
+              <g clip-path="url(#cc2)"><image href="assets/btn.png" x="0" y="0" width="1312" height="1199"/></g>
+<g fill="#fff4e0" stroke="#8e1208" stroke-width="10" stroke-linejoin="round" paint-order="stroke" font-weight="900" text-anchor="middle">
+              <text x="657" y="325" font-size="290">2</text>
+              <text font-size="132"><textPath href="#pa2" startOffset="50%">蔣小叉</textPath></text>
+            </g>
+            </g>
+          </g>
+        </svg>
+      </button>
+      <button type="button" class="pad" data-choice="3" aria-label="3號 唐小角">
+        <svg viewBox="0 0 1312 1199" aria-hidden="true">
+          <defs>
+            <path id="pa3" d="M287 485 A2500 2500 0 0 0 1027 485"/>
+            <path id="cp3" d="M649 22L575 28L542 34L514 40L492 46L472 52L455 58L440 64L425 70L411 76L399 82L387 88L376 94L365 100L355 106L346 112L337 118L328 124L320 130L312 136L304 142L297 148L290 154L284 160L277 166L272 172L266 178L260 184L255 190L250 196L245 202L240 208L236 214L232 220L227 226L223 232L220 238L216 244L213 250L210 256L207 262L204 268L201 274L198 280L196 286L194 292L191 298L189 304L187 310L185 316L183 322L182 328L180 334L179 340L177 346L176 352L175 358L174 364L173 370L172 376L171 382L171 388L170 394L170 400L170 406L169 412L169 418L169 424L170 430L170 436L170 442L170 448L171 454L171 460L172 466L172 472L173 478L174 484L175 490L176 496L177 502L179 508L180 514L182 520L183 526L185 532L187 538L189 544L191 550L193 556L196 562L198 568L201 574L204 580L207 586L210 592L213 598L217 604L221 610L225 616L229 622L233 628L237 634L242 640L246 646L251 652L256 658L262 664L267 670L273 676L279 682L285 688L291 694L298 700L305 706L312 712L320 718L328 724L336 730L345 736L354 742L364 748L374 754L385 760L397 766L409 772L422 778L436 784L452 790L469 796L487 802L508 808L532 814L561 820L606 826L715 826L758 820L788 814L812 808L832 802L850 796L867 790L883 784L897 778L910 772L922 766L932 760L943 754L953 748L963 742L972 736L981 730L989 724L997 718L1004 712L1011 706L1018 700L1025 694L1031 688L1037 682L1043 676L1048 670L1054 664L1059 658L1064 652L1069 646L1073 640L1078 634L1082 628L1086 622L1090 616L1094 610L1097 604L1101 598L1104 592L1107 586L1110 580L1113 574L1115 568L1118 562L1120 556L1122 550L1124 544L1126 538L1128 532L1130 526L1131 520L1132 514L1133 508L1135 502L1136 496L1137 490L1138 484L1139 478L1140 472L1140 466L1141 460L1141 454L1142 448L1142 442L1143 436L1143 430L1143 424L1143 418L1143 412L1143 406L1142 400L1142 394L1142 388L1141 382L1140 376L1139 370L1138 364L1137 358L1136 352L1135 346L1134 340L1132 334L1130 328L1129 322L1127 316L1125 310L1123 304L1121 298L1119 292L1116 286L1114 280L1111 274L1109 268L1106 262L1103 256L1100 250L1096 244L1093 238L1089 232L1085 226L1081 220L1077 214L1072 208L1067 202L1063 196L1058 190L1052 184L1047 178L1041 172L1035 166L1029 160L1022 154L1015 148L1009 142L1001 136L993 130L985 124L977 118L968 112L958 106L949 100L938 94L927 88L915 82L902 76L889 70L875 64L859 58L843 52L824 46L802 40L775 34L742 28L665 22Z"/><clipPath id="cc3"><use href="#cp3"/></clipPath><clipPath id="lo3"><rect x="0" y="400" width="1312" height="800"/></clipPath>
+            <mask id="hm3" maskUnits="userSpaceOnUse" x="0" y="0" width="1312" height="1199"><rect width="1312" height="1199" fill="#fff"/><use href="#cp3" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></mask>
+          </defs>
+          <g class="cap">
+            <image href="assets/btn.png" x="0" y="0" width="1312" height="1199" mask="url(#hm3)"/>
+            <g clip-path="url(#lo3)"><use href="#cp3" fill="#4a4442" stroke="#4a4442" stroke-width="8" stroke-linejoin="round"/></g>
+            
+            <g class="face">
+              <g clip-path="url(#cc3)"><image href="assets/btn.png" x="0" y="0" width="1312" height="1199"/></g>
+<g fill="#fff4e0" stroke="#8e1208" stroke-width="10" stroke-linejoin="round" paint-order="stroke" font-weight="900" text-anchor="middle">
+              <text x="657" y="325" font-size="290">3</text>
+              <text font-size="132"><textPath href="#pa3" startOffset="50%">唐小角</textPath></text>
+            </g>
+            </g>
+          </g>
+        </svg>
+      </button>
+      <button type="button" class="pad" data-choice="invalid" aria-label="無效票">
+        <svg viewBox="0 0 1312 1199" aria-hidden="true">
+          <defs>
+            <path id="painvalid" d="M287 485 A2500 2500 0 0 0 1027 485"/>
+            <path id="cpinvalid" d="M649 22L575 28L542 34L514 40L492 46L472 52L455 58L440 64L425 70L411 76L399 82L387 88L376 94L365 100L355 106L346 112L337 118L328 124L320 130L312 136L304 142L297 148L290 154L284 160L277 166L272 172L266 178L260 184L255 190L250 196L245 202L240 208L236 214L232 220L227 226L223 232L220 238L216 244L213 250L210 256L207 262L204 268L201 274L198 280L196 286L194 292L191 298L189 304L187 310L185 316L183 322L182 328L180 334L179 340L177 346L176 352L175 358L174 364L173 370L172 376L171 382L171 388L170 394L170 400L170 406L169 412L169 418L169 424L170 430L170 436L170 442L170 448L171 454L171 460L172 466L172 472L173 478L174 484L175 490L176 496L177 502L179 508L180 514L182 520L183 526L185 532L187 538L189 544L191 550L193 556L196 562L198 568L201 574L204 580L207 586L210 592L213 598L217 604L221 610L225 616L229 622L233 628L237 634L242 640L246 646L251 652L256 658L262 664L267 670L273 676L279 682L285 688L291 694L298 700L305 706L312 712L320 718L328 724L336 730L345 736L354 742L364 748L374 754L385 760L397 766L409 772L422 778L436 784L452 790L469 796L487 802L508 808L532 814L561 820L606 826L715 826L758 820L788 814L812 808L832 802L850 796L867 790L883 784L897 778L910 772L922 766L932 760L943 754L953 748L963 742L972 736L981 730L989 724L997 718L1004 712L1011 706L1018 700L1025 694L1031 688L1037 682L1043 676L1048 670L1054 664L1059 658L1064 652L1069 646L1073 640L1078 634L1082 628L1086 622L1090 616L1094 610L1097 604L1101 598L1104 592L1107 586L1110 580L1113 574L1115 568L1118 562L1120 556L1122 550L1124 544L1126 538L1128 532L1130 526L1131 520L1132 514L1133 508L1135 502L1136 496L1137 490L1138 484L1139 478L1140 472L1140 466L1141 460L1141 454L1142 448L1142 442L1143 436L1143 430L1143 424L1143 418L1143 412L1143 406L1142 400L1142 394L1142 388L1141 382L1140 376L1139 370L1138 364L1137 358L1136 352L1135 346L1134 340L1132 334L1130 328L1129 322L1127 316L1125 310L1123 304L1121 298L1119 292L1116 286L1114 280L1111 274L1109 268L1106 262L1103 256L1100 250L1096 244L1093 238L1089 232L1085 226L1081 220L1077 214L1072 208L1067 202L1063 196L1058 190L1052 184L1047 178L1041 172L1035 166L1029 160L1022 154L1015 148L1009 142L1001 136L993 130L985 124L977 118L968 112L958 106L949 100L938 94L927 88L915 82L902 76L889 70L875 64L859 58L843 52L824 46L802 40L775 34L742 28L665 22Z"/><clipPath id="ccinvalid"><use href="#cpinvalid"/></clipPath><clipPath id="loinvalid"><rect x="0" y="400" width="1312" height="800"/></clipPath>
+            <mask id="hminvalid" maskUnits="userSpaceOnUse" x="0" y="0" width="1312" height="1199"><rect width="1312" height="1199" fill="#fff"/><use href="#cpinvalid" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></mask>
+          </defs>
+          <g class="cap">
+            <image href="assets/btn.png" x="0" y="0" width="1312" height="1199" mask="url(#hminvalid)"/>
+            <g clip-path="url(#loinvalid)"><use href="#cpinvalid" fill="#4a4442" stroke="#4a4442" stroke-width="8" stroke-linejoin="round"/></g>
+            
+            <g class="face">
+              <g clip-path="url(#ccinvalid)"><image href="assets/btn.png" x="0" y="0" width="1312" height="1199"/></g>
+<g fill="#fff4e0" stroke="#8e1208" stroke-width="10" stroke-linejoin="round" paint-order="stroke" font-weight="900" text-anchor="middle">
+              <text x="657" y="330" font-size="270">×</text>
+              <text font-size="132"><textPath href="#painvalid" startOffset="50%">無效票</textPath></text>
+            </g>
+            </g>
+          </g>
+        </svg>
+      </button>
     </aside>
   </main>
 
