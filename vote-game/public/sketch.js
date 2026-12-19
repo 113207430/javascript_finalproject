@@ -1,4 +1,3 @@
-
 // p5 負責畫桌面、選票和黑板。唱票流程用畫布下面的按鈕，答案由伺服器結算。
 
 const game = {
@@ -449,6 +448,9 @@ function drawZheng(x, y, strokes, unit) {
 }
 
 function bindUI() {
+  document.getElementById("sound-toggle").addEventListener("click", toggleSound);
+  bindVolumePanel();
+  updateSoundUI();
   document.getElementById("intro-start-btn")
     .addEventListener("click", playIntro);
   document.getElementById("guide-next-overview").addEventListener("click", () => showGuidePage("duties"));
@@ -505,8 +507,12 @@ async function startGame(event) {
   event.preventDefault();
   if (game.busy) return;
   const name = document.getElementById("player-name").value.trim();
+  startBgm(); // 要在使用者按鈕的當下播放，瀏覽器才會允許
   const data = await postJson("/api/sessions", { name });
-  if (!data) return;
+  if (!data) {
+    stopBgm();
+    return;
+  }
   game.id = data.id;
   game.counts = data.counts;
   document.getElementById("overlay-start").hidden = true;
@@ -818,6 +824,8 @@ function playIntro() {
 
   button.style.display = "none";
   video.currentTime = 0;
+  video.muted = !sound.on;
+  video.volume = sound.volume;
 
   video.onended = () => {
     overlay.classList.add("fade-out");
@@ -831,4 +839,155 @@ function playIntro() {
     console.error("影片播放失敗：", error);
     button.style.display = "";
   });
+}
+
+// =====================================================
+// 聲音控制：開關 + 垂直音量面板，控制開場影片與背景音樂，狀態記在 localStorage
+// 音量面板只在聲音開啟時出現，操作後 3 秒淡出
+// =====================================================
+
+const DEFAULT_VOLUME = 0.5;
+const VOLUME_HIDE_MS = 3000;
+const sound = {
+  on: loadSoundSetting("soundOn", "true") !== "false",
+  volume: loadVolume(),
+  hideTimer: null,
+  hovering: false,
+  dragging: false,
+};
+
+// 讀取上次的設定；沒有設定過就用預設值。
+function loadSoundSetting(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : value;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function saveSoundSetting() {
+  try {
+    localStorage.setItem("soundOn", String(sound.on));
+    localStorage.setItem("soundVolume", String(sound.volume));
+  } catch (error) {
+    // 瀏覽器不讓存就算了，這次照常使用
+  }
+}
+
+// 音量是 0 到 1 的數字，讀到怪值就退回預設。
+function loadVolume() {
+  const volume = Number(loadSoundSetting("soundVolume", String(DEFAULT_VOLUME)));
+  return volume >= 0 && volume <= 1 ? volume : DEFAULT_VOLUME;
+}
+
+// 按下 icon：切換開關。打開時音量面板跳出來，3 秒後淡出。
+function toggleSound() {
+  sound.on = !sound.on;
+  if (sound.on && sound.volume === 0) sound.volume = DEFAULT_VOLUME;
+  saveSoundSetting();
+  updateSoundUI();
+  if (sound.on) showVolumePanel();
+  else hideVolumePanel();
+}
+
+// 依目前狀態更新圖示、音量面板、影片和背景音樂。
+function updateSoundUI() {
+  const icon = document.getElementById("sound-icon");
+  const audible = sound.on && sound.volume > 0;
+  icon.src = audible ? "assets/on.png" : "assets/off.png";
+  icon.alt = audible ? "聲音開啟" : "聲音關閉";
+  const panel = document.getElementById("volume-panel");
+  panel.style.setProperty("--vol", String(sound.volume));
+  panel.setAttribute("aria-valuenow", String(Math.round(sound.volume * 100)));
+  for (const media of [document.getElementById("intro-video"), document.getElementById("bgm")]) {
+    media.muted = !sound.on;
+    media.volume = sound.volume;
+  }
+}
+
+// 顯示音量面板，並重新計時 3 秒；滑鼠停在上面或正在拖曳時不會淡出。
+function showVolumePanel() {
+  if (!sound.on) return;
+  document.getElementById("volume-panel").classList.add("show");
+  clearTimeout(sound.hideTimer);
+  if (sound.hovering || sound.dragging) return;
+  sound.hideTimer = setTimeout(hideVolumePanel, VOLUME_HIDE_MS);
+}
+
+function hideVolumePanel() {
+  clearTimeout(sound.hideTimer);
+  document.getElementById("volume-panel").classList.remove("show");
+}
+
+// 設定音量（0 到 1），並存起來。
+function setVolume(volume) {
+  sound.volume = Math.min(1, Math.max(0, volume));
+  saveSoundSetting();
+  updateSoundUI();
+  showVolumePanel();
+}
+
+// 依滑鼠 / 手指的高度算音量：越往上越大。
+function volumeFromPointer(event) {
+  const rect = document.getElementById("volume-track").getBoundingClientRect();
+  return (rect.bottom - event.clientY) / rect.height;
+}
+
+function bindVolumePanel() {
+  const control = document.getElementById("sound-control");
+  const panel = document.getElementById("volume-panel");
+
+  // 滑鼠移到 icon 上就叫出面板（觸控裝置不用，避免跟點擊開關打架）
+  control.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "mouse") return;
+    sound.hovering = true;
+    showVolumePanel();
+  });
+  control.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "mouse") return;
+    sound.hovering = false;
+    showVolumePanel();
+  });
+
+  // 拖曳調整音量
+  panel.addEventListener("pointerdown", (event) => {
+    sound.dragging = true;
+    panel.setPointerCapture(event.pointerId);
+    setVolume(volumeFromPointer(event));
+  });
+  panel.addEventListener("pointermove", (event) => {
+    if (sound.dragging) setVolume(volumeFromPointer(event));
+  });
+  const stopDrag = () => {
+    sound.dragging = false;
+    showVolumePanel();
+  };
+  panel.addEventListener("pointerup", stopDrag);
+  panel.addEventListener("pointercancel", stopDrag);
+
+  // 鍵盤：上下方向鍵調整
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowUp" || event.key === "ArrowRight") setVolume(sound.volume + 0.05);
+    else if (event.key === "ArrowDown" || event.key === "ArrowLeft") setVolume(sound.volume - 0.05);
+    else return;
+    event.preventDefault();
+  });
+}
+
+// 遊戲開始後播放背景音樂（循環）。關掉聲音時仍然播放但是靜音，
+// 這樣之後打開開關就能馬上聽到，不會因為瀏覽器限制而播不出來。
+function startBgm() {
+  const bgm = document.getElementById("bgm");
+  bgm.muted = !sound.on;
+  bgm.volume = sound.volume;
+  bgm.play().catch((error) => {
+    console.error("背景音樂播放失敗：", error);
+  });
+}
+
+function stopBgm() {
+  const bgm = document.getElementById("bgm");
+  bgm.pause();
+  bgm.currentTime = 0;
 }

@@ -393,27 +393,105 @@
       height: auto;
     }
     
+    /* 開始遊戲按鈕：位置沿用原本的，外觀和遊戲內的按鈕（上方 button 樣式）一致 */
     #intro-start-btn {
       position: absolute;
       left: 53%;
       top: 91%;
       transform: translate(-50%, -50%);
-      width: 27%;
-      height: 10%;
-      min-height: 0;
-      padding: 0;
-      background: rgba(246, 240, 228, 0.12);
-      border: none;
-      color: #f6f0e4;
-      font-size: clamp(12px, 1.8vw, 24px);
-      font-weight: 400;
-      letter-spacing: 0.35em;
+      width: 16%;
+      height: 8%;
+      min-height: 44px;
+      padding: 8px 12px;
+      background: #f3e6d0;
+      border: 2px solid #1b120c;
+      color: var(--ink);
+      font-size: 20px;
       cursor: pointer;
-      transition: background 0.2s ease;
     }
 
     #intro-start-btn:hover:not(:disabled) {
-      background: rgba(246, 240, 228, 0.3);
+      background: #f0d48a;
+    }
+
+    /* 聲音控制：固定在左下角，z-index 比開場影片（100）高 */
+    #sound-control {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      z-index: 200;
+    }
+    /* 純 icon：不要底色、邊框，也蓋掉全站 button 的 hover 樣式 */
+    #sound-toggle,
+    #sound-toggle:hover:not(:disabled) {
+      width: 36px;
+      height: 36px;
+      min-height: 0;
+      padding: 0;
+      background: none;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #sound-toggle img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    /* 垂直音量面板：在 icon 正上方，平常隱藏，3 秒後淡出 */
+    #volume-panel {
+      --vol: 0.5;
+      position: absolute;
+      left: 50%;
+      bottom: 100%;
+      width: 28px;
+      height: 130px;
+      transform: translateX(-50%);
+      cursor: pointer;
+      touch-action: none;
+      outline: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+    }
+    #volume-panel.show {
+      opacity: 1;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    #volume-track {
+      position: absolute;
+      left: 50%;
+      top: 8px;
+      bottom: 8px;
+      width: 4px;
+      transform: translateX(-50%);
+      background: rgba(246, 240, 228, 0.35);
+      border-radius: 2px;
+    }
+    #volume-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(var(--vol) * 100%);
+      background: #f6f0e4;
+      border-radius: 2px;
+    }
+    #volume-thumb {
+      position: absolute;
+      left: 50%;
+      bottom: calc(8px + (100% - 16px) * var(--vol));
+      width: 14px;
+      height: 14px;
+      transform: translate(-50%, 50%);
+      background: #f6f0e4;
+      border-radius: 50%;
+    }
+    #volume-panel:focus-visible #volume-thumb {
+      outline: 2px solid #f0d48a;
     }
 
     html.skip-intro #overlay-intro {
@@ -525,6 +603,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
 </head>
 <body>
+  <div id="sound-control">
+    <div id="volume-panel" role="slider" tabindex="0" aria-label="音量" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+      <div id="volume-track"><div id="volume-fill"></div></div>
+      <div id="volume-thumb"></div>
+    </div>
+    <button id="sound-toggle" type="button" aria-label="聲音開關" title="聲音開關">
+      <img id="sound-icon" src="assets/on.png" alt="聲音開啟">
+    </button>
+  </div>
+  <audio id="bgm" src="assets/vote_bgm.mp4" loop preload="auto"></audio>
+
   <header>
     <div>
       <h1>唱票管理員</h1>
@@ -562,9 +651,8 @@
     <div id="intro-container">
       <video
         id="intro-video"
-        src="assets/intro.mp4"
+        src="assets/newIntro.mp4"
         preload="auto"
-        muted
         playsinline>
       </video>
       <button id="intro-start-btn" type="button">
