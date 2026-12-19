@@ -73,16 +73,13 @@ test("圈選後塗改使用完整票面尺寸的我不要了 PNG 疊圖", () => 
   assert.equal(ballot.drawings.at(-1), overlay);
 });
 
-test("指印使用橢圓外弧與開口螺旋線", () => {
+test("指印使用 fingerprint.png 疊圖", () => {
   const ballot = createDeck().find((item) => item.privateMark === "fingerprint");
   assert.ok(ballot);
   const drawings = toPublicBallot(ballot).drawings;
-  const ridges = drawings.filter((op) => op.op === "arc" && op.x === px(210) && op.y === py(112));
-  const spiral = drawings.find((op) => op.op === "polyline");
-  assert.equal(ridges.length, 3);
-  assert.ok(spiral);
-  assert.equal(spiral.points.length, 97);
-  assert.notDeepEqual(spiral.points[0], spiral.points.at(-1));
+  const overlay = drawings.find((op) => op.op === "asset" && op.src === "mark-08");
+  assert.ok(overlay);
+  assert.equal(drawings.some((op) => op.op === "arc" || op.op === "polyline"), false);
 });
 
 test("撕角擴大並呈現不規則撕裂邊", () => {

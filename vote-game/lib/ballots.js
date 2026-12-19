@@ -274,36 +274,20 @@ function sealOps() {
   ];
 }
 
-// 同心紋路代表手指留下的指印。
+// 指印：使用 fingerprint.png 疊圖（取代原本用線條畫的同心紋路）。
+// 以 (x, y) 為中心、寬度 w 等比例縮放；要調整位置或大小只改這三個數字。
+// 座標是新票面（960×540）。
 function fingerprintOps() {
-  const ops = [62, 52, 42].map((w) => ({
-    op: "arc",
-    x: 210,
-    y: 112,
-    w,
-    h: w * 0.74,
-    start: 0.25,
-    stop: 5.9,
-    stroke: "#c4372f86",
-    weight: 1.1,
-    alpha: 190,
-  }));
-  const turns = 2.4;
-  const steps = 96;
-  const points = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const angle = (i / steps) * turns * Math.PI * 2;
-    const radius = 2 + (20 * i) / steps;
-    points.push([210 + radius * Math.cos(angle), 112 + radius * 0.72 * Math.sin(angle)]);
-  }
-  ops.push({
-    op: "polyline",
-    points,
-    stroke: "#c4372f86",
-    weight: 1.1,
-    alpha: 190,
-  });
-  return ops;
+  return [
+    {
+      op: "asset",
+      src: "mark-08",
+      x: 612,
+      y: 76,
+      w: 45,
+      center: true,
+    },
+  ];
 }
 
 // 撕角代表選票破損、不完整。
@@ -324,7 +308,7 @@ function tearOps() {
         [357, 490],
         [410, 490],
       ],
-      fill: "#e7d7bd",
+      fill: "#6B4428",
       stroke: "#6d6256",
       weight: 1.4,
     },

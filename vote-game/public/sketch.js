@@ -83,10 +83,10 @@ function windowResized() {
 
 let ballotImg = null;
 
-// 存放七張無效票 PNG 圖片。
+// 存放無效票用的 PNG 疊圖。
 const ballotOverlayImages = {};
 
-// 七張圖片的路徑。
+// 疊圖的路徑。
 const BALLOT_OVERLAY_ASSETS = {
   "mark-01": "invalid-nonofficial-like.png",
   "mark-02": "invalid-signature-wang-daming.png",
@@ -95,6 +95,7 @@ const BALLOT_OVERLAY_ASSETS = {
   "mark-05": "invalid-writing-mayor.png",
   "mark-06": "invalid-writing-doodle.png",
   "mark-07": "invalid-writing-reject.png",
+  "mark-08": "fingerprint.png",
 };
 
 // 遊戲開始前預先載入所有圖片。
@@ -103,7 +104,7 @@ function preload() {
   // 原本的選票底圖，保持不變。
   ballotImg = loadImage(new URL("/assets/newballot.png", window.location.origin).href);
 
-  // 載入七張透明 PNG。
+  // 載入透明 PNG。
   for (const [id, filename] of Object.entries(BALLOT_OVERLAY_ASSETS)) {
     const assetUrl = new URL(`/assets/${filename}`, window.location.origin).href;
     const overlay = loadImage(assetUrl, undefined, () => {
@@ -358,17 +359,22 @@ function drawOp(op, map, g = window) {
     if (overlay && overlay.width > 0 && overlay.canvas) {
       g.push();
 
-      // PNG 與底圖同為 960×540；只跟隨整張選票的顯示縮放。
+      // 整張疊圖 PNG 與底圖同為 960×540；小圖（如指印）可只給 w，高度依圖片比例換算，
+      // 並用 center: true 讓 (x, y) 當作圖片中心。
+      const dw = op.w * map.scale;
+      const dh = (op.h ?? (op.w * overlay.height) / overlay.width) * map.scale;
+      const dx = map.ox + op.x * map.scale - (op.center ? dw / 2 : 0);
+      const dy = map.oy + op.y * map.scale - (op.center ? dh / 2 : 0);
       g.drawingContext.drawImage(
         overlay.canvas,
         0,
         0,
         overlay.width,
         overlay.height,
-        map.ox + op.x * map.scale,
-        map.oy + op.y * map.scale,
-        op.w * map.scale,
-        op.h * map.scale
+        dx,
+        dy,
+        dw,
+        dh
       );
 
       g.pop();
