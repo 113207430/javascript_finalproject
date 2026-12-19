@@ -111,7 +111,8 @@
 
     .decide {
       display: grid;
-      grid-template-rows: auto repeat(4, 1fr);
+      grid-template-rows: auto repeat(4, minmax(0, 1fr));
+      min-height: 0;
       gap: 10px;
     }
 
@@ -143,6 +144,22 @@
       cursor: not-allowed;
       opacity: 0.45;
     }
+
+
+    /* 選票判定：紅色緊急按鈕（底座不動，只有紅色按鍵下沉） */
+    .decide .pad {
+      min-height: 0; min-width: 0; padding: 0; border: 0; background: none;
+      position: relative; display: block;
+    }
+    .decide .pad:hover:not(:disabled) { background: none; }
+    .decide .pad svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .decide .pad .top { transition: transform .12s cubic-bezier(.3,1.6,.5,1); }
+    .decide .pad .sh { transition: opacity .12s; }
+    .decide .pad .cap { transition: filter .12s; }
+    .decide .pad:hover:not(:disabled) .cap { filter: brightness(1.12); }
+    .decide .pad:active:not(:disabled) .top { transform: translateY(8px); transition-duration: .05s; }
+    .decide .pad:active:not(:disabled) .sh { opacity: .12; transition-duration: .05s; }
+    .decide .pad:focus-visible { outline: 3px solid #f0d48a; outline-offset: 2px; }
 
     footer {
       display: none;
@@ -358,6 +375,7 @@
       .table { grid-template-columns: 1fr; }
       #stage { height: 62vh; }
       .decide { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .decide .pad { aspect-ratio: 172 / 176; max-height: 24vh; justify-self: center; width: 100%; }
       .decide-title { grid-column: 1 / -1; }
       .stats3 { grid-template-columns: 1fr; }
       .event-row { gap: 10px; }
@@ -399,19 +417,25 @@
       left: 53%;
       top: 91%;
       transform: translate(-50%, -50%);
-      width: 16%;
-      height: 8%;
-      min-height: 44px;
-      padding: 8px 12px;
+      width: 20%;
+      height: 10%;
+      min-height: 56px;
+      padding: 8px 16px;
       background: #f3e6d0;
-      border: 2px solid #1b120c;
+      border: 4px solid #1b120c;
       color: var(--ink);
-      font-size: 20px;
+      font-size: 28px;
+      letter-spacing: 0.12em;
+      font-weight: 400;
+      border-radius: 0;
+      box-shadow: none;
       cursor: pointer;
     }
 
     #intro-start-btn:hover:not(:disabled) {
       background: #f0d48a;
+      border-color: #1b120c;
+      color: var(--ink);
     }
 
     /* 聲音控制：固定在左下角，z-index 比開場影片（100）高 */
@@ -636,10 +660,94 @@
     <div id="stage"></div>
     <aside class="decide">
       <p class="decide-title">這張選票是投給…</p>
-      <button type="button" data-choice="1">1號 沈小圓</button>
-      <button type="button" data-choice="2">2號 蔣小叉</button>
-      <button type="button" data-choice="3">3號 唐小角</button>
-      <button type="button" data-choice="invalid">無效票</button>
+      <button type="button" class="pad" data-choice="1" aria-label="1號 沈小圓">
+        <svg viewBox="14 14 172 176" aria-hidden="true">
+          <defs>
+            <linearGradient id="pb1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9cac8"/><stop offset="1" stop-color="#7d7e7c"/></linearGradient>
+            <radialGradient id="pt1" cx=".38" cy=".25" r=".95"><stop offset="0" stop-color="#ef6a55"/><stop offset=".45" stop-color="#d03a2b"/><stop offset="1" stop-color="#a21f16"/></radialGradient>
+            <radialGradient id="ph1" cx=".4" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            <path id="pa1" d="M36 124 A300 300 0 0 0 164 124"/>
+          </defs>
+          <rect x="20" y="30" width="160" height="156" rx="24" fill="#2a2a2a"/>
+          <rect x="20" y="20" width="160" height="160" rx="24" fill="url(#pb1)"/>
+          <g fill="#555" stroke="#e4e4e2" stroke-width="1"><circle cx="38" cy="38" r="4"/><circle cx="162" cy="38" r="4"/><circle cx="38" cy="162" r="4"/><circle cx="162" cy="162" r="4"/></g>
+          <ellipse class="sh" cx="102" cy="108" rx="80" ry="68" fill="#000" opacity=".3"/>
+          <g class="cap">
+            <ellipse cx="100" cy="106" rx="78" ry="70" fill="#7e150f"/>
+            <rect x="22" y="94" width="156" height="12" fill="#7e150f"/>
+            <g class="top"><g transform="translate(0,-2)"><ellipse cx="100" cy="96" rx="78" ry="70" fill="url(#pt1)"/>
+            <ellipse cx="78" cy="58" rx="40" ry="24" fill="url(#ph1)"/>
+            <text x="100" y="88" text-anchor="middle" font-size="56" font-weight="900" fill="#fbe9d0">1</text>
+            <text font-size="25" font-weight="900" fill="#fbe9d0" text-anchor="middle"><textPath href="#pa1" startOffset="50%">沈小圓</textPath></text></g></g>
+          </g>
+        </svg>
+      </button>
+      <button type="button" class="pad" data-choice="2" aria-label="2號 蔣小叉">
+        <svg viewBox="14 14 172 176" aria-hidden="true">
+          <defs>
+            <linearGradient id="pb2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9cac8"/><stop offset="1" stop-color="#7d7e7c"/></linearGradient>
+            <radialGradient id="pt2" cx=".38" cy=".25" r=".95"><stop offset="0" stop-color="#ef6a55"/><stop offset=".45" stop-color="#d03a2b"/><stop offset="1" stop-color="#a21f16"/></radialGradient>
+            <radialGradient id="ph2" cx=".4" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            <path id="pa2" d="M36 124 A300 300 0 0 0 164 124"/>
+          </defs>
+          <rect x="20" y="30" width="160" height="156" rx="24" fill="#2a2a2a"/>
+          <rect x="20" y="20" width="160" height="160" rx="24" fill="url(#pb2)"/>
+          <g fill="#555" stroke="#e4e4e2" stroke-width="1"><circle cx="38" cy="38" r="4"/><circle cx="162" cy="38" r="4"/><circle cx="38" cy="162" r="4"/><circle cx="162" cy="162" r="4"/></g>
+          <ellipse class="sh" cx="102" cy="108" rx="80" ry="68" fill="#000" opacity=".3"/>
+          <g class="cap">
+            <ellipse cx="100" cy="106" rx="78" ry="70" fill="#7e150f"/>
+            <rect x="22" y="94" width="156" height="12" fill="#7e150f"/>
+            <g class="top"><g transform="translate(0,-2)"><ellipse cx="100" cy="96" rx="78" ry="70" fill="url(#pt2)"/>
+            <ellipse cx="78" cy="58" rx="40" ry="24" fill="url(#ph2)"/>
+            <text x="100" y="88" text-anchor="middle" font-size="56" font-weight="900" fill="#fbe9d0">2</text>
+            <text font-size="25" font-weight="900" fill="#fbe9d0" text-anchor="middle"><textPath href="#pa2" startOffset="50%">蔣小叉</textPath></text></g></g>
+          </g>
+        </svg>
+      </button>
+      <button type="button" class="pad" data-choice="3" aria-label="3號 唐小角">
+        <svg viewBox="14 14 172 176" aria-hidden="true">
+          <defs>
+            <linearGradient id="pb3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9cac8"/><stop offset="1" stop-color="#7d7e7c"/></linearGradient>
+            <radialGradient id="pt3" cx=".38" cy=".25" r=".95"><stop offset="0" stop-color="#ef6a55"/><stop offset=".45" stop-color="#d03a2b"/><stop offset="1" stop-color="#a21f16"/></radialGradient>
+            <radialGradient id="ph3" cx=".4" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            <path id="pa3" d="M36 124 A300 300 0 0 0 164 124"/>
+          </defs>
+          <rect x="20" y="30" width="160" height="156" rx="24" fill="#2a2a2a"/>
+          <rect x="20" y="20" width="160" height="160" rx="24" fill="url(#pb3)"/>
+          <g fill="#555" stroke="#e4e4e2" stroke-width="1"><circle cx="38" cy="38" r="4"/><circle cx="162" cy="38" r="4"/><circle cx="38" cy="162" r="4"/><circle cx="162" cy="162" r="4"/></g>
+          <ellipse class="sh" cx="102" cy="108" rx="80" ry="68" fill="#000" opacity=".3"/>
+          <g class="cap">
+            <ellipse cx="100" cy="106" rx="78" ry="70" fill="#7e150f"/>
+            <rect x="22" y="94" width="156" height="12" fill="#7e150f"/>
+            <g class="top"><g transform="translate(0,-2)"><ellipse cx="100" cy="96" rx="78" ry="70" fill="url(#pt3)"/>
+            <ellipse cx="78" cy="58" rx="40" ry="24" fill="url(#ph3)"/>
+            <text x="100" y="88" text-anchor="middle" font-size="56" font-weight="900" fill="#fbe9d0">3</text>
+            <text font-size="25" font-weight="900" fill="#fbe9d0" text-anchor="middle"><textPath href="#pa3" startOffset="50%">唐小角</textPath></text></g></g>
+          </g>
+        </svg>
+      </button>
+      <button type="button" class="pad" data-choice="invalid" aria-label="無效票">
+        <svg viewBox="14 14 172 176" aria-hidden="true">
+          <defs>
+            <linearGradient id="pbinvalid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9cac8"/><stop offset="1" stop-color="#7d7e7c"/></linearGradient>
+            <radialGradient id="ptinvalid" cx=".38" cy=".25" r=".95"><stop offset="0" stop-color="#ef6a55"/><stop offset=".45" stop-color="#d03a2b"/><stop offset="1" stop-color="#a21f16"/></radialGradient>
+            <radialGradient id="phinvalid" cx=".4" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            <path id="painvalid" d="M36 124 A300 300 0 0 0 164 124"/>
+          </defs>
+          <rect x="20" y="30" width="160" height="156" rx="24" fill="#2a2a2a"/>
+          <rect x="20" y="20" width="160" height="160" rx="24" fill="url(#pbinvalid)"/>
+          <g fill="#555" stroke="#e4e4e2" stroke-width="1"><circle cx="38" cy="38" r="4"/><circle cx="162" cy="38" r="4"/><circle cx="38" cy="162" r="4"/><circle cx="162" cy="162" r="4"/></g>
+          <ellipse class="sh" cx="102" cy="108" rx="80" ry="68" fill="#000" opacity=".3"/>
+          <g class="cap">
+            <ellipse cx="100" cy="106" rx="78" ry="70" fill="#7e150f"/>
+            <rect x="22" y="94" width="156" height="12" fill="#7e150f"/>
+            <g class="top"><g transform="translate(0,-2)"><ellipse cx="100" cy="96" rx="78" ry="70" fill="url(#ptinvalid)"/>
+            <ellipse cx="78" cy="58" rx="40" ry="24" fill="url(#phinvalid)"/>
+            <text x="100" y="92" text-anchor="middle" font-size="52" font-weight="900" fill="#fbe9d0">×</text>
+            <text font-size="25" font-weight="900" fill="#fbe9d0" text-anchor="middle"><textPath href="#painvalid" startOffset="50%">無效票</textPath></text></g></g>
+          </g>
+        </svg>
+      </button>
     </aside>
   </main>
 
