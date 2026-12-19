@@ -101,7 +101,7 @@ const BALLOT_OVERLAY_ASSETS = {
 function preload() {
 
   // 原本的選票底圖，保持不變。
-  ballotImg = loadImage(new URL("/assets/ballot.png", window.location.origin).href);
+  ballotImg = loadImage(new URL("/assets/newballot.png", window.location.origin).href);
 
   // 載入七張透明 PNG。
   for (const [id, filename] of Object.entries(BALLOT_OVERLAY_ASSETS)) {

@@ -15,7 +15,7 @@ const BOXES = [
   { id: "3", x: 350 },
 ];
 
-// 底圖上三個候選人欄位是空白的，人像、姓名、政黨由程式補上。
+// 底圖上三個候選人欄位是空白的，姓名、政黨由程式補上（已移除人像圖示）。
 // 座標直接用新票面（960×540，也就是底圖的一半）：欄位中心 x、各列中心 y 都是照底圖量的。
 const CANDIDATES = [
   { x: 475, name: "沈小圓", party: "無黨籍" },
@@ -27,8 +27,6 @@ function candidateOps() {
   const ops = [];
   for (const person of CANDIDATES) {
     ops.push(
-      { op: "ellipse", x: person.x, y: 226, w: 46, h: 54, fill: "#ddd9cf", stroke: "#77736d", weight: 1 },
-      { op: "ellipse", x: person.x, y: 282, w: 86, h: 44, fill: "#dedbd4", stroke: "#77736d", weight: 1 },
       { op: "text", x: person.x, y: 356, text: person.name, size: 26, fill: "#2a241c", align: "center" },
       { op: "text", x: person.x, y: 460, text: person.party, size: 20, fill: "#2a241c", align: "center" }
     );
