@@ -17,7 +17,9 @@ import {
 } from "../lib/events.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const boardFile = path.join(here, "..", "data", "leaderboard.json");
+const boardFile = process.env.VERCEL
+  ? path.join("/tmp", "leaderboard.json")
+  : path.join(here, "..", "data", "leaderboard.json");
 
 export const api = express.Router();
 
