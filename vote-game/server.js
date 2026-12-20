@@ -14,8 +14,12 @@ app.use(express.json());
 app.use("/api", api);
 app.use(express.static(path.join(here, "public")));
 
-app.listen(port, () => {
-  const llmState = llmReady() ? "已設定" : "未設定，事件使用固定台詞";
-  console.log(`開票所 http://localhost:${port}`);
-  console.log(`LLM：${llmState}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    const llmState = llmReady() ? "已設定" : "未設定，事件使用固定台詞";
+    console.log(`開票所 http://localhost:${port}`);
+    console.log(`LLM：${llmState}`);
+  });
+}
+
+export default app;
