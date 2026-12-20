@@ -8,5 +8,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.5.6",
+    "@langchain/openai": "^1.9.0"
   }
 }
